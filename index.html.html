@@ -148,17 +148,17 @@
                         <span data-i18n="tabTasks">المهام</span>
                         <span id="desktop-tasks-badge" class="hidden min-w-[18px] h-[18px] px-1 bg-red-600 text-white text-[10px] font-extrabold rounded-full flex items-center justify-center">0</span>
                     </button>
-                    <button onclick="switchTab('analytics')" data-tab="analytics" class="nav-tab manager-only hidden px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
-                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
-                        <span data-i18n="tabAnalytics">الإحصائيات</span>
+                    <button onclick="switchTab('departments')" data-tab="departments" class="nav-tab manager-only hidden px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
+                        <i data-lucide="building-2" class="w-4 h-4"></i>
+                        <span data-i18n="tabDepartments">الأقسام</span>
                     </button>
                     <button onclick="switchTab('employees')" data-tab="employees" class="nav-tab manager-only hidden px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
                         <i data-lucide="users" class="w-4 h-4"></i>
                         <span data-i18n="tabEmployees">الموظفين</span>
                     </button>
-                    <button onclick="switchTab('departments')" data-tab="departments" class="nav-tab manager-only hidden px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
-                        <i data-lucide="building-2" class="w-4 h-4"></i>
-                        <span data-i18n="tabDepartments">الأقسام</span>
+                    <button onclick="switchTab('analytics')" data-tab="analytics" class="nav-tab manager-only hidden px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                        <span data-i18n="tabAnalytics">الإحصائيات</span>
                     </button>
                 </nav>
 
@@ -374,17 +374,17 @@
                     <span data-i18n="tabTasks">المهام</span>
                     <span id="mobile-tasks-badge" class="hidden absolute top-0 end-1 min-w-[16px] h-[16px] px-1 bg-red-600 text-white text-[9px] font-extrabold rounded-full flex items-center justify-center">0</span>
                 </button>
-                <button onclick="switchTab('analytics')" data-tab="analytics" class="mobile-nav-tab manager-only hidden flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold transition-all">
-                    <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
-                    <span data-i18n="tabAnalytics">الإحصائيات</span>
+                <button onclick="switchTab('departments')" data-tab="departments" class="mobile-nav-tab manager-only hidden flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold transition-all">
+                    <i data-lucide="building-2" class="w-5 h-5"></i>
+                    <span data-i18n="tabDepartments">الأقسام</span>
                 </button>
                 <button onclick="switchTab('employees')" data-tab="employees" class="mobile-nav-tab manager-only hidden flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold transition-all">
                     <i data-lucide="users" class="w-5 h-5"></i>
                     <span data-i18n="tabEmployees">الموظفين</span>
                 </button>
-                <button onclick="switchTab('departments')" data-tab="departments" class="mobile-nav-tab manager-only hidden flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold transition-all">
-                    <i data-lucide="building-2" class="w-5 h-5"></i>
-                    <span data-i18n="tabDepartments">الأقسام</span>
+                <button onclick="switchTab('analytics')" data-tab="analytics" class="mobile-nav-tab manager-only hidden flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold transition-all">
+                    <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                    <span data-i18n="tabAnalytics">الإحصائيات</span>
                 </button>
             </div>
         </nav>
@@ -417,7 +417,7 @@
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
                         <label class="text-xs font-bold text-slate-700 dark:text-slate-300" data-i18n="deptLabel">القسم</label>
-                        <button type="button" onclick="selectEntireDepartment()" class="text-[11px] font-bold bg-taawon-light dark:bg-emerald-950 text-taawon-dark dark:text-emerald-400 px-2.5 py-1 rounded-lg hover:bg-emerald-100 transition-all">
+                        <button id="select-whole-dept-button" type="button" onclick="selectEntireDepartment()" class="text-[11px] font-bold bg-taawon-light dark:bg-emerald-950 text-taawon-dark dark:text-emerald-400 px-2.5 py-1 rounded-lg hover:bg-emerald-100 transition-all">
                             <span data-i18n="selectWholeDeptBtn">تحديد القسم بالكامل</span>
                         </button>
                     </div>
@@ -614,6 +614,16 @@
                 </h3>
                 <button onclick="closeModal('notifications-modal')" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
+            <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                <label class="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
+                    <input id="select-all-notifications" type="checkbox" onchange="toggleAllNotifications(this.checked)" class="w-4 h-4 accent-[#009B4D]">
+                    <span data-i18n="selectAllNotifications">تحديد الكل</span>
+                </label>
+                <span id="selected-notif-count" class="text-[11px] font-bold text-slate-400"></span>
+                <button id="mark-selected-notifications-read" onclick="markSelectedNotificationsRead()" disabled class="text-xs font-bold bg-taawon text-white px-3 py-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                    <span data-i18n="markSelectedRead">قراءة المحدد</span>
+                </button>
+            </div>
             <div id="notifications-list" class="p-4 space-y-3 overflow-y-auto flex-1"></div>
         </div>
     </div>
@@ -757,6 +767,11 @@
                 notificationsTitle: "الإشعارات والتنبيهات",
                 noNotifications: "لا توجد تنبيهات حالياً",
                 markRead: "تمت القراءة",
+                selectAllNotifications: "تحديد الكل",
+                selectNotification: "تحديد الإشعار",
+                markSelectedRead: "قراءة المحدد",
+                notificationsMarkedRead: "تم تعليم الإشعارات كمقروءة",
+                markReadFailed: "تعذر تعليم بعض الإشعارات كمقروءة، حاول مرة أخرى",
                 noTasks: "لا توجد مهام مطابقة حالياً",
                 assignedBy: "بواسطة",
                 timeLeft: "متبقي",
@@ -768,11 +783,16 @@
                 selectOneEmpError: "يرجى تحديد موظف واحد على الأقل",
                 taskCreated: "تم إرسال المهمة بنجاح",
                 taskCompleted: "تم إنهاء المهمة بنجاح",
+                taskCompletionFailed: "تعذر حفظ إكمال المهمة، حاول مرة أخرى",
+                completionNotificationError: "تم إكمال المهمة، لكن تعذر إشعار من أسندها",
                 savedSuccess: "تم الحفظ بنجاح",
                 deletedSuccess: "تم الحذف بنجاح",
                 overdueAlertTitle: "تنبيه: مهمة متأخرة!",
                 overdueAlertBody: "انتهى وقت المهمة للموظف",
                 newTaskAlertTitle: "مهمة جديدة!",
+                taskReminderTitle: "تذكير: اقترب موعد انتهاء المهمة",
+                taskReminderBody: "يرجى إكمال المهمة قبل انتهاء الوقت",
+                taskReminderSaveFailed: "تعذر حفظ تذكير المهمة",
                 completedAlertTitle: "تم إكمال مهمة!",
                 empIdExists: "الرقم الوظيفي مسجل مسبقاً",
                 selectedCountSuffix: "محدد",
@@ -855,6 +875,11 @@
                 notificationsTitle: "ئاگادارکردنەوەکان",
                 noNotifications: "هیچ ئاگادارکردنەوەیەک نییە",
                 markRead: "خوێندرایەوە",
+                selectAllNotifications: "هەمووی دیاری بکە",
+                selectNotification: "ئاگادارکردنەوە دیاری بکە",
+                markSelectedRead: "خوێندنەوەی هەڵبژێردراو",
+                notificationsMarkedRead: "ئاگادارکردنەوەکان وەک خوێندراوە نیشانکران",
+                markReadFailed: "نەتوانرا هەندێک ئاگادارکردنەوە وەک خوێندراوە نیشان بکرێن، تکایە دووبارە هەوڵ بدەوە",
                 noTasks: "هیچ ئەرکێک نییە",
                 assignedBy: "لەلایەن",
                 timeLeft: "ماوە",
@@ -866,11 +891,16 @@
                 selectOneEmpError: "تکایە لانیکەم فەرمانبەرێک هەڵبژێرە",
                 taskCreated: "ئەرکەکە بە سەرکەوتوویی نێردرا",
                 taskCompleted: "ئەرکەکە تەواو بوو",
+                taskCompletionFailed: "تەواوکردنی ئەرکەکە پاشەکەوت نەکرا، تکایە دووبارە هەوڵ بدەوە",
+                completionNotificationError: "ئەرکەکە تەواو بوو، بەڵام ئاگادارکردنەوەی ئەو کەسە نەکرا کە ئەرکەکەی سپاردووە",
                 savedSuccess: "پاشەکەوت کرا",
                 deletedSuccess: "سڕایەوە",
                 overdueAlertTitle: "ئاگاداری: ئەرکێک دواکەوت!",
                 overdueAlertBody: "کاتی ئەرک تەواو بوو بۆ فەرمانبەر",
                 newTaskAlertTitle: "ئەرکی نوێ!",
+                taskReminderTitle: "یادخستنەوە: کاتی تەواوبوونی ئەرک نزیکە",
+                taskReminderBody: "تکایە پێش تەواوبوونی کات ئەرکەکە تەواو بکە",
+                taskReminderSaveFailed: "پاشەکەوتکردنی یادخستنەوەی ئەرک سەرکەوتوو نەبوو",
                 completedAlertTitle: "ئەرک تەواوبوو!",
                 empIdExists: "ئەم ژمارەیە پێشتر تۆمارکراوە",
                 selectedCountSuffix: "دیاریکراوە",
@@ -953,6 +983,11 @@
                 notificationsTitle: "Notifications & Alerts",
                 noNotifications: "No notifications yet",
                 markRead: "Mark Read",
+                selectAllNotifications: "Select all",
+                selectNotification: "Select notification",
+                markSelectedRead: "Mark selected read",
+                notificationsMarkedRead: "Notifications marked as read",
+                markReadFailed: "Some notifications could not be marked read. Please try again.",
                 noTasks: "No matching tasks found",
                 assignedBy: "By",
                 timeLeft: "Left",
@@ -964,11 +999,16 @@
                 selectOneEmpError: "Please select at least one employee",
                 taskCreated: "Task assigned successfully",
                 taskCompleted: "Task marked as completed",
+                taskCompletionFailed: "Could not save task completion. Please try again.",
+                completionNotificationError: "Task completed, but the task assigner could not be notified.",
                 savedSuccess: "Saved successfully",
                 deletedSuccess: "Deleted successfully",
                 overdueAlertTitle: "Alert: Task Overdue!",
                 overdueAlertBody: "Deadline passed for employee",
                 newTaskAlertTitle: "New Task!",
+                taskReminderTitle: "Reminder: task deadline is approaching",
+                taskReminderBody: "Please complete the task before the deadline",
+                taskReminderSaveFailed: "Could not save the task reminder.",
                 completedAlertTitle: "Task Completed!",
                 empIdExists: "Employee ID already exists",
                 selectedCountSuffix: "selected",
@@ -995,7 +1035,9 @@
         let tasks = [];
         let notifications = [];
         let selectedEmpIdsForTask = new Set();
+        const selectedNotifIds = new Set();
         const alertedTaskIds = new Set();
+        const remindedTaskIds = new Set();
         const knownTaskIds = new Set();
         let initialTasksLoaded = false;
 
@@ -1027,19 +1069,30 @@
         }
 
         function saveSessionUser() {
-            if (!currentUser) {
+            try {
+                if (!currentUser) {
+                    localStorage.removeItem(SESSION_USER_KEY);
+                    sessionStorage.removeItem(SESSION_USER_KEY);
+                    return;
+                }
+                localStorage.setItem(SESSION_USER_KEY, JSON.stringify({ empId: currentUser.empId }));
                 sessionStorage.removeItem(SESSION_USER_KEY);
-                return;
+            } catch (err) {
+                console.error('Failed to save session:', err);
             }
-            sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify({ empId: currentUser.empId }));
         }
 
         function restoreSessionUser() {
             try {
-                const saved = JSON.parse(sessionStorage.getItem(SESSION_USER_KEY) || 'null');
+                const savedValue = localStorage.getItem(SESSION_USER_KEY) || sessionStorage.getItem(SESSION_USER_KEY);
+                const saved = JSON.parse(savedValue || 'null');
                 if (!saved?.empId) return;
                 const found = employees.find(emp => emp.empId === String(saved.empId));
                 if (found) applySignedInUser(found);
+                else {
+                    localStorage.removeItem(SESSION_USER_KEY);
+                    sessionStorage.removeItem(SESSION_USER_KEY);
+                }
             } catch (err) {
                 console.error('Failed to restore session:', err);
             }
@@ -1053,6 +1106,7 @@
         };
         const isManager = (role) => ['gm', 'manager', 'Branch Manager', 'deputy'].includes(role);
         const isSupervisorOrAbove = (role) => isManager(role) || role === 'supervisor';
+        const canAssignTasks = (user) => Boolean(user && isSupervisorOrAbove(user.role));
         const roleLabel = (role) => t(`role_${role === 'supervisor' ? 'sup' : role === 'employee' ? 'emp' : role === 'deputy' ? 'deputy' : role === 'manager' || role === 'Branch Manager' ? 'manager' : role === 'gm' ? 'gm' : role}`);
         const displayEmpName = (emp) => currentLang === 'en' ? (emp.nameEn || emp.name) : emp.name;
 
@@ -1266,7 +1320,7 @@
             });
 
             const btnNewTask = document.getElementById('btn-new-task');
-            if (isSupervisorOrAbove(currentUser.role)) {
+            if (canAssignTasks(currentUser)) {
                 btnNewTask.classList.remove('hidden');
                 btnNewTask.classList.add('flex');
             } else {
@@ -1393,6 +1447,42 @@
             });
 
             tasks.forEach(async (tk) => {
+                const timeUntilDeadline = new Date(tk.deadline).getTime() - Date.now();
+                if (
+                    tk.status !== 'completed' &&
+                    currentUser.empId === tk.assignedToId &&
+                    timeUntilDeadline > 0 &&
+                    timeUntilDeadline <= 15 * 60_000 &&
+                    !tk.reminderNotified &&
+                    !remindedTaskIds.has(tk.id)
+                ) {
+                    tk.reminderNotified = true;
+                    remindedTaskIds.add(tk.id);
+                    playChimeAndVibrate('warning');
+                    showToast(t('taskReminderTitle'), 'warning');
+                    const reminder = {
+                        taskId: tk.id,
+                        targetIds: [tk.assignedToId],
+                        title: t('taskReminderTitle'),
+                        body: `${t('taskReminderBody')}: ${tk.comment}`,
+                        readBy: [],
+                        createdAt: new Date().toISOString()
+                    };
+                    if (db && auth?.currentUser) {
+                        try {
+                            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tasks', tk.id), { reminderNotified: true });
+                            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'notifications'), reminder);
+                        } catch (err) {
+                            console.error('Task reminder save error:', err);
+                            showToast(t('taskReminderSaveFailed'), 'error');
+                        }
+                    } else {
+                        notifications.unshift({ id: `local-reminder-${tk.id}`, ...reminder });
+                        saveLocalState();
+                        renderNotifications();
+                    }
+                }
+
                 if (tk.status !== 'completed' && Date.now() > new Date(tk.deadline).getTime()) {
                     if (!tk.overdueNotified && !alertedTaskIds.has(tk.id)) {
                         alertedTaskIds.add(tk.id);
@@ -1695,6 +1785,18 @@
             if (!currentUser) return;
             const myNotifs = notifications.filter(n => (n.targetIds || []).includes(currentUser.empId));
             const unread = myNotifs.filter(n => !(n.readBy || []).includes(currentUser.empId));
+            const unreadIds = new Set(unread.map(n => n.id));
+            selectedNotifIds.forEach(id => {
+                if (!unreadIds.has(id)) selectedNotifIds.delete(id);
+            });
+            const selectedCount = selectedNotifIds.size;
+            const selectAll = document.getElementById('select-all-notifications');
+            selectAll.checked = unread.length > 0 && selectedCount === unread.length;
+            selectAll.indeterminate = selectedCount > 0 && selectedCount < unread.length;
+            selectAll.disabled = unread.length === 0;
+            document.getElementById('selected-notif-count').textContent = `${selectedCount} ${t('selectedCountSuffix')}`;
+            document.getElementById('mark-selected-notifications-read').disabled = selectedCount === 0;
+
             const badge = document.getElementById('notif-badge');
             badge.textContent = unread.length;
             badge.classList.toggle('hidden', unread.length === 0);
@@ -1709,8 +1811,11 @@
                 return `
                 <div class="p-3.5 rounded-2xl border ${isRead ? 'bg-slate-50 dark:bg-slate-800 border-slate-100 dark:border-slate-700' : 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900'}">
                     <div class="flex items-start justify-between gap-2">
-                        <p class="font-extrabold text-xs text-red-700 dark:text-red-400">${n.title}</p>
-                        ${!isRead ? `<button onclick="markNotifRead('${n.id}')" class="text-[10px] font-bold bg-white dark:bg-slate-900 px-2 py-0.5 rounded-lg border border-red-200 dark:border-red-800 text-red-600">${t('markRead')}</button>` : ''}
+                        <div class="flex items-start gap-2 min-w-0">
+                            ${!isRead ? `<input type="checkbox" ${selectedNotifIds.has(n.id) ? 'checked' : ''} onchange="toggleNotificationSelection('${n.id}', this.checked)" aria-label="${t('selectNotification')}" class="w-4 h-4 mt-0.5 accent-[#009B4D] shrink-0">` : ''}
+                            <p class="font-extrabold text-xs text-red-700 dark:text-red-400">${n.title}</p>
+                        </div>
+                        ${!isRead ? `<button onclick="markNotifRead('${n.id}')" class="text-[10px] font-bold bg-white dark:bg-slate-900 px-2 py-0.5 rounded-lg border border-red-200 dark:border-red-800 text-red-600 shrink-0">${t('markRead')}</button>` : ''}
                     </div>
                     <p class="text-xs text-slate-700 dark:text-slate-300 mt-1">${n.body}</p>
                 </div>`;
@@ -1718,11 +1823,68 @@
         }
 
         window.openNotifications = () => openModal('notifications-modal');
+        window.toggleNotificationSelection = (id, checked) => {
+           if (!currentUser) return;
+           const notification = notifications.find(n => n.id === id);
+           if (!notification || !(notification.targetIds || []).includes(currentUser.empId) || (notification.readBy || []).includes(currentUser.empId)) return;
+           if (checked) selectedNotifIds.add(id);
+           else selectedNotifIds.delete(id);
+           renderNotifications();
+        };
+        window.toggleAllNotifications = (checked) => {
+           if (!currentUser) return;
+           const unread = notifications.filter(n =>
+               (n.targetIds || []).includes(currentUser.empId) &&
+               !(n.readBy || []).includes(currentUser.empId)
+           );
+           unread.forEach(n => checked ? selectedNotifIds.add(n.id) : selectedNotifIds.delete(n.id));
+           renderNotifications();
+        };
+        window.markSelectedNotificationsRead = async () => {
+           if (!currentUser || selectedNotifIds.size === 0) return;
+           const selectedIds = [...selectedNotifIds];
+           for (const id of selectedIds) {
+               const notification = notifications.find(n =>
+                   n.id === id && (n.targetIds || []).includes(currentUser.empId)
+               );
+               if (!notification) {
+                   selectedNotifIds.delete(id);
+                   continue;
+               }
+               const readBy = Array.from(new Set([...(notification.readBy || []), currentUser.empId]));
+               try {
+                   if (db && auth?.currentUser) {
+                       await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'notifications', id), { readBy });
+                   }
+                   notification.readBy = readBy;
+                   selectedNotifIds.delete(id);
+               } catch (err) {
+                   console.error('Bulk mark notifications read error:', err);
+                   saveLocalState();
+                   renderNotifications();
+                   showToast(t('markReadFailed'), 'error');
+                   return;
+               }
+           }
+           saveLocalState();
+           renderNotifications();
+           showToast(t('notificationsMarkedRead'));
+        };
         window.markNotifRead = async (id) => {
-            const n = notifications.find(x => x.id === id);
-            if (!n) return;
-            n.readBy = Array.from(new Set([...(n.readBy || []), currentUser.empId]));
-            if (db && auth?.currentUser) await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'notifications', id), { readBy: n.readBy });
+           const n = notifications.find(x => x.id === id && (x.targetIds || []).includes(currentUser?.empId));
+           if (!n || !currentUser) return;
+           const readBy = Array.from(new Set([...(n.readBy || []), currentUser.empId]));
+           try {
+               if (db && auth?.currentUser) {
+                   await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'notifications', id), { readBy });
+               }
+           } catch (err) {
+               console.error('Mark notification read error:', err);
+               showToast(t('markReadFailed'), 'error');
+               return;
+           }
+           n.readBy = readBy;
+           selectedNotifIds.delete(id);
             saveLocalState();
             renderNotifications();
         };
@@ -1731,11 +1893,15 @@
         document.getElementById('create-task-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             try {
+                if (!canAssignTasks(currentUser)) {
+                    playChimeAndVibrate('alert');
+                    showToast(NO_PERM_ERROR_MSG, 'error');
+                    return;
+                }
                 if (selectedEmpIdsForTask.size === 0) {
                     showToast(t('selectOneEmpError'), 'error');
                     return;
                 }
-                const dept = document.getElementById('task-dept-select').value;
                 const priority = document.querySelector('input[name="task-priority"]:checked').value;
                 const comment = document.getElementById('task-comment-input').value.trim();
                 const deadline = new Date(document.getElementById('task-deadline-input').value).toISOString();
@@ -1751,7 +1917,7 @@
                         assignedToName: emp.name,
                         assignedById: currentUser.empId,
                         assignedByName: currentUser.name,
-                        department: dept,
+                        department: emp.department,
                         priority,
                         comment,
                         deadline,
@@ -1759,6 +1925,7 @@
                         proofPhoto: '',
                         completionComment: '',
                         status: 'active',
+                        reminderNotified: false,
                         overdueNotified: false,
                         createdAt: new Date().toISOString()
                     };
@@ -1795,7 +1962,7 @@
         });
 
         window.openCreateTaskModal = () => {
-            if (!isSupervisorOrAbove(currentUser?.role)) {
+            if (!canAssignTasks(currentUser)) {
                 playChimeAndVibrate('alert');
                 showToast(NO_PERM_ERROR_MSG, 'error');
                 return;
@@ -1805,15 +1972,14 @@
             const deptSelect = document.getElementById('task-dept-select');
             form.reset();
             selectedEmpIdsForTask.clear();
-            deptSelect.replaceChildren(...departments.map(department => {
+            const allDepartmentsOption = new Option(t('allDepts'), '');
+            deptSelect.replaceChildren(allDepartmentsOption, ...departments.map(department => {
                 const option = document.createElement('option');
                 option.value = department.name;
                 option.textContent = department.name;
                 return option;
             }));
-            deptSelect.value = departments.some(department => department.name === currentUser.department)
-                ? currentUser.department
-                : (departments[0]?.name || '');
+            deptSelect.value = '';
             document.getElementById('ref-photo-preview').classList.add('hidden');
             document.getElementById('ref-photo-preview').removeAttribute('src');
             renderTaskEmployeeCheckboxes();
@@ -1823,6 +1989,7 @@
         window.renderTaskEmployeeCheckboxes = () => {
             const dept = document.getElementById('task-dept-select').value;
             const search = document.getElementById('task-emp-search').value.trim().toLowerCase();
+            document.getElementById('select-whole-dept-button').disabled = !dept;
             let list = employees.filter(e => !dept || e.department === dept);
             if (search) {
                 list = list.filter(e =>
@@ -1852,6 +2019,7 @@
 
         window.selectEntireDepartment = () => {
             const dept = document.getElementById('task-dept-select').value;
+            if (!dept) return;
             employees.filter(e => e.department === dept).forEach(e => selectedEmpIdsForTask.add(e.empId));
             renderTaskEmployeeCheckboxes();
         };
@@ -1875,22 +2043,54 @@
         document.getElementById('complete-task-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const taskId = document.getElementById('complete-task-id').value;
+            const task = tasks.find(x => x.id === taskId);
             const photoInput = document.getElementById('complete-photo-input');
+            if (!task) {
+                showToast(t('taskCompletionFailed'), 'error');
+                return;
+            }
             if (!photoInput.files[0]) return;
             const proofPhoto = await compressImage(photoInput.files[0]);
             const completionComment = document.getElementById('complete-comment-input').value.trim();
             const completedAt = new Date().toISOString();
 
-            if (db && auth?.currentUser) {
-                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tasks', taskId), { proofPhoto, completionComment, status: 'completed', completedAt });
-            } else {
-                const tk = tasks.find(x => x.id === taskId);
-                if (tk) Object.assign(tk, { proofPhoto, completionComment, status: 'completed', completedAt });
+            try {
+                if (db && auth?.currentUser) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tasks', taskId), { proofPhoto, completionComment, status: 'completed', completedAt });
+                } else {
+                    Object.assign(task, { proofPhoto, completionComment, status: 'completed', completedAt });
+                }
+            } catch (err) {
+                console.error('Task completion save error:', err);
+                showToast(t('taskCompletionFailed'), 'error');
+                return;
+            }
+
+            let notificationFailed = false;
+            if (task.assignedById && task.assignedById !== currentUser.empId) {
+                const notification = {
+                    taskId,
+                    targetIds: [task.assignedById],
+                    title: t('completedAlertTitle'),
+                    body: `${task.assignedToName}: ${task.comment}`,
+                    readBy: [],
+                    createdAt: completedAt
+                };
+                try {
+                    if (db && auth?.currentUser) {
+                        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'notifications'), notification);
+                    } else {
+                        notifications.unshift({ id: `local-complete-${taskId}-${Date.now()}`, ...notification });
+                    }
+                } catch (err) {
+                    console.error('Completion notification save error:', err);
+                    notificationFailed = true;
+                }
             }
             saveLocalState();
             playChimeAndVibrate('info');
             closeModal('complete-task-modal');
-            showToast(t('taskCompleted'));
+            showToast(notificationFailed ? t('completionNotificationError') : t('taskCompleted'), notificationFailed ? 'error' : undefined);
             renderAll();
         });
 
