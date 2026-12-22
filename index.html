@@ -640,12 +640,8 @@
         <img id="lightbox-img" class="max-w-full max-h-[88vh] rounded-2xl shadow-2xl object-contain" onclick="event.stopPropagation()">
     </div>
 
-    <!-- Firebase SDK & App Logic -->
+    <!-- Google Apps Script bridge & app logic -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
         // ---- EXACT 45 EMPLOYEES FROM ERBIL BRANCH EXCEL ----
         const INITIAL_EMPLOYEES = [
             { empId: "14869", name: "مصطفى هلال اسماعيل", nameEn: "Mustafa Hilal Ismail", position: "Branch Manager-Hypermarket", role: "gm", department: "الإدارة" },
@@ -755,6 +751,7 @@
                 optionalLabel: "(اختياري)",
                 invalidTaskInput: "يرجى إدخال عنوان وموعد نهائي صحيحين",
                 assignLimit: "يمكن إسناد المهمة إلى 250 موظفاً كحد أقصى في المرة الواحدة",
+                sheetsUnavailable: "افتح النظام من رابط Google Apps Script وسجّل الدخول بحساب المؤسسة.",
                 deadlineLabel: "وقت الانتهاء المطلوب",
                 refPhotoLabel: "صورة توضيحية (اختيارية)",
                 sendTaskBtn: "إرسال المهمة",
@@ -870,6 +867,7 @@
                 optionalLabel: "(ئارەزوومەندانە)",
                 invalidTaskInput: "تکایە ناونیشان و کاتی کۆتایی دروست بنووسە",
                 assignLimit: "لە هەر جارێکدا دەتوانرێت ئەرک بۆ ٢٥٠ فەرمانبەر دابنرێت",
+                sheetsUnavailable: "سیستەمەکە لە ڕێگەی لینکی Google Apps Script بکەرەوە و بە هەژماری دامەزراوەکە بچۆ ژوورەوە.",
                 deadlineLabel: "کاتی تەواوکردن",
                 refPhotoLabel: "وێنەی ڕوونکردنەوە (ئارەزوومەندانە)",
                 sendTaskBtn: "ناردنی ئەرک",
@@ -985,6 +983,7 @@
                 optionalLabel: "(optional)",
                 invalidTaskInput: "Enter a valid title and deadline",
                 assignLimit: "A task can be assigned to at most 250 employees at a time",
+                sheetsUnavailable: "Open the app from its Google Apps Script URL and sign in with your organization account.",
                 deadlineLabel: "Deadline Date & Time",
                 refPhotoLabel: "Reference Photo (Optional)",
                 sendTaskBtn: "Assign Task",
@@ -1051,10 +1050,6 @@
         let currentUser = null;
         let currentTab = 'tasks';
         let viewMode = 'cards'; // 'cards' | 'kanban'
-        let db = null;
-        let auth = null;
-        let appId = typeof __app_id !== 'undefined' ? __app_id : 'al-taawon-erbil';
-
         let employees = [...INITIAL_EMPLOYEES];
         let departments = INITIAL_DEPARTMENTS.map((name, i) => ({ id: `dept-${i}`, name }));
         let tasks = [];
@@ -1066,21 +1061,22 @@
         const remindedTaskIds = new Set();
         const knownTaskIds = new Set();
         let initialTasksLoaded = false;
+        let sheetsInitialized = false;
+        let taskSyncTimer = null;
 
         let deptChartInstance = null;
         let empSpeedChartInstance = null;
 
-        const LOCAL_STATE_KEY = 'al-taawon-erbil-state-v1';
+        const LOCAL_STATE_KEY = 'al-taawon-erbil-directory-v1';
+        const LEGACY_LOCAL_STATE_KEY = 'al-taawon-erbil-state-v1';
         const SESSION_USER_KEY = 'al-taawon-erbil-current-user';
 
         function loadLocalState() {
             try {
-                const saved = JSON.parse(localStorage.getItem(LOCAL_STATE_KEY) || 'null');
+                const saved = JSON.parse(localStorage.getItem(LOCAL_STATE_KEY) || localStorage.getItem(LEGACY_LOCAL_STATE_KEY) || 'null');
                 if (!saved) return;
                 if (Array.isArray(saved.employees) && saved.employees.length) employees = saved.employees;
                 if (Array.isArray(saved.departments) && saved.departments.length) departments = saved.departments;
-                if (Array.isArray(saved.tasks)) tasks = saved.tasks;
-                if (Array.isArray(saved.notifications)) notifications = saved.notifications;
             } catch (err) {
                 console.error('Failed to load local state:', err);
             }
@@ -1088,7 +1084,7 @@
 
         function saveLocalState() {
             try {
-                localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify({ employees, departments, tasks, notifications }));
+                localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify({ employees, departments }));
                 if (typeof taskStateChannel !== 'undefined' && taskStateChannel) {
                     taskStateChannel.postMessage({ type: 'state-updated' });
                 }
@@ -1270,80 +1266,74 @@
             openModal('lightbox-modal');
         };
 
-        // ---- Firebase Init & Auto-Seed 45 Employees ----
-        async function initFirebase() {
-            try {
-                if (typeof __firebase_config === 'undefined') return;
-                const firebaseConfig = JSON.parse(__firebase_config);
-                const app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
-                db = getFirestore(app);
+        function callAppsScript(method, ...args) {
+            const scriptRunner = window.google?.script?.run;
+            if (!scriptRunner) return Promise.reject(new Error(t('sheetsUnavailable')));
+            return new Promise((resolve, reject) => {
+                const runner = scriptRunner.withSuccessHandler(resolve).withFailureHandler(reject);
+                runner[method](...args);
+            });
+        }
 
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
+        async function refreshTaskData(showNewTaskToast = true) {
+            const data = await callAppsScript(
+                'getAppData',
+                INITIAL_EMPLOYEES,
+                INITIAL_DEPARTMENTS.map((name, index) => ({ id: `dept-${index}`, name }))
+            );
+            const updatedTasks = Array.isArray(data.tasks) ? data.tasks : [];
+            if (showNewTaskToast && initialTasksLoaded && currentUser) {
+                updatedTasks.forEach(task => {
+                    if (!knownTaskIds.has(task.id) && isTaskAssignedTo(task, currentUser)) {
+                        playChimeAndVibrate('info');
+                        showToast(`${t('newTaskAlertTitle')} ${task.title || task.comment}`, 'info');
+                    }
+                });
+            }
+            updatedTasks.forEach(task => task.id && knownTaskIds.add(task.id));
+            tasks = updatedTasks;
+            notifications = (Array.isArray(data.notifications) ? data.notifications : [])
+                .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            if (Array.isArray(data.employees) && data.employees.length) {
+                employees = data.employees;
+                if (currentUser) {
+                    currentUser = employees.find(emp =>
+                        normalizeEmpId(emp.empId) === normalizeEmpId(currentUser.empId)
+                    ) || currentUser;
                 }
+            }
+            if (Array.isArray(data.departments) && data.departments.length) departments = data.departments;
+            saveLocalState();
+            populateFilterDropdowns();
+            initialTasksLoaded = true;
+            if (currentUser) renderAll();
+        }
 
-                const empCol = collection(db, 'artifacts', appId, 'public', 'data', 'employees');
-                const deptCol = collection(db, 'artifacts', appId, 'public', 'data', 'departments');
-                const taskCol = collection(db, 'artifacts', appId, 'public', 'data', 'tasks');
-                const notifCol = collection(db, 'artifacts', appId, 'public', 'data', 'notifications');
-
-                onSnapshot(deptCol, (snap) => {
-                    if (snap.empty) {
-                        INITIAL_DEPARTMENTS.forEach(name => addDoc(deptCol, { name }));
-                    } else {
-                        departments = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        async function initGoogleSheets() {
+            if (sheetsInitialized || !currentUser) return;
+            if (!window.google?.script?.run) {
+                console.error('Google Apps Script bridge is unavailable.');
+                showToast(t('sheetsUnavailable'), 'error');
+                return;
+            }
+            try {
+                await refreshTaskData(false);
+                sheetsInitialized = true;
+                let refreshInProgress = false;
+                taskSyncTimer = window.setInterval(async () => {
+                    if (refreshInProgress) return;
+                    refreshInProgress = true;
+                    try {
+                        await refreshTaskData();
+                    } catch (err) {
+                        console.error('Google Sheets sync error:', err);
+                    } finally {
+                        refreshInProgress = false;
                     }
-                    saveLocalState();
-                    populateFilterDropdowns();
-                    if (currentUser) renderAll();
-                }, console.error);
-
-                onSnapshot(empCol, (snap) => {
-                    if (snap.empty) {
-                        INITIAL_EMPLOYEES.forEach(emp => setDoc(doc(empCol, emp.empId), emp));
-                    } else {
-                        employees = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                    }
-                    saveLocalState();
-                    if (currentUser) {
-                        const freshUser = employees.find(emp => normalizeEmpId(emp.empId) === normalizeEmpId(currentUser.empId));
-                        if (freshUser) currentUser = freshUser;
-                        saveSessionUser();
-                    }
-                    populateFilterDropdowns();
-                    if (currentUser) renderAll();
-                }, console.error);
-
-                onSnapshot(taskCol, (snap) => {
-                    const updated = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                    if (initialTasksLoaded && currentUser) {
-                        updated.forEach(tk => {
-                            if (!knownTaskIds.has(tk.id)) {
-                                if (isTaskAssignedTo(tk, currentUser)) {
-                                    playChimeAndVibrate('info');
-                                    showToast(`${t('newTaskAlertTitle')} ${tk.title || tk.comment}`, 'info');
-                                }
-                            }
-                        });
-                    }
-                    updated.forEach(tk => knownTaskIds.add(tk.id));
-                    initialTasksLoaded = true;
-                    tasks = updated;
-                    saveLocalState();
-                    if (currentUser) renderAll();
-                }, console.error);
-
-                onSnapshot(notifCol, (snap) => {
-                    notifications = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-                        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-                    saveLocalState();
-                    if (currentUser) renderNotifications();
-                }, console.error);
+                }, 30000);
             } catch (err) {
-                console.error("Firebase init fallback to local state:", err);
+                console.error('Google Sheets initialization error:', err);
+                showToast(t('sheetsUnavailable'), 'error');
             }
         }
 
@@ -1373,6 +1363,7 @@
             setViewMode(viewMode);
             switchTab('tasks');
             saveSessionUser();
+            initGoogleSheets();
         }
 
         document.getElementById('login-form').addEventListener('submit', (e) => {
@@ -1391,6 +1382,13 @@
 
         window.logout = () => {
             currentUser = null;
+            if (taskSyncTimer) window.clearInterval(taskSyncTimer);
+            taskSyncTimer = null;
+            sheetsInitialized = false;
+            initialTasksLoaded = false;
+            knownTaskIds.clear();
+            tasks = [];
+            notifications = [];
             saveSessionUser();
             document.getElementById('app-view').classList.add('hidden');
             document.getElementById('login-view').classList.remove('hidden');
@@ -1513,18 +1511,11 @@
                         readBy: [],
                         createdAt: new Date().toISOString()
                     };
-                    if (db && auth?.currentUser) {
-                        try {
-                            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tasks', tk.id), { reminderNotified: true });
-                            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'notifications'), reminder);
-                        } catch (err) {
-                            console.error('Task reminder save error:', err);
-                            showToast(t('taskReminderSaveFailed'), 'error');
-                        }
-                    } else {
-                        notifications.unshift({ id: `local-reminder-${tk.id}`, ...reminder });
-                        saveLocalState();
-                        renderNotifications();
+                    try {
+                        await callAppsScript('saveTaskReminder', tk.id, reminder);
+                    } catch (err) {
+                        console.error('Task reminder save error:', err);
+                        showToast(t('taskReminderSaveFailed'), 'error');
                     }
                 }
 
@@ -1535,18 +1526,17 @@
                             playChimeAndVibrate('alert');
                             showToast(`${t('overdueAlertTitle')} ${tk.assignedToName}`, 'error');
                         }
-                        if (db && auth?.currentUser) {
-                            try {
-                                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tasks', tk.id), { overdueNotified: true });
-                                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'notifications'), {
-                                    taskId: tk.id,
-                                    targetIds: [tk.assignedToId, tk.assignedById],
-                                    title: t('overdueAlertTitle'),
-                                    body: `${t('overdueAlertBody')}: ${tk.assignedToName} (${tk.department}) - ${tk.title || tk.comment}`,
-                                    readBy: [],
-                                    createdAt: new Date().toISOString()
-                                });
-                            } catch (e) { console.error(e); }
+                        try {
+                            await callAppsScript('saveTaskOverdue', tk.id, {
+                                taskId: tk.id,
+                                targetIds: [tk.assignedToId, tk.assignedById],
+                                title: t('overdueAlertTitle'),
+                                body: `${t('overdueAlertBody')}: ${tk.assignedToName} (${tk.department}) - ${tk.title || tk.comment}`,
+                                readBy: [],
+                                createdAt: new Date().toISOString()
+                            });
+                        } catch (err) {
+                            console.error('Overdue task save error:', err);
                         }
                     }
                 }
@@ -1901,20 +1891,16 @@
                }
                const readBy = Array.from(new Set([...(notification.readBy || []), currentUser.empId]));
                try {
-                   if (db && auth?.currentUser) {
-                       await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'notifications', id), { readBy });
-                   }
+                   await callAppsScript('updateNotificationRead', id, readBy);
                    notification.readBy = readBy;
                    selectedNotifIds.delete(id);
                } catch (err) {
                    console.error('Bulk mark notifications read error:', err);
-                   saveLocalState();
                    renderNotifications();
                    showToast(t('markReadFailed'), 'error');
                    return;
                }
            }
-           saveLocalState();
            renderNotifications();
            showToast(t('notificationsMarkedRead'));
         };
@@ -1923,9 +1909,7 @@
            if (!n || !currentUser) return;
            const readBy = Array.from(new Set([...(n.readBy || []), currentUser.empId]));
            try {
-               if (db && auth?.currentUser) {
-                   await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'notifications', id), { readBy });
-               }
+               await callAppsScript('updateNotificationRead', id, readBy);
            } catch (err) {
                console.error('Mark notification read error:', err);
                showToast(t('markReadFailed'), 'error');
@@ -1933,11 +1917,14 @@
            }
            n.readBy = readBy;
            selectedNotifIds.delete(id);
-            saveLocalState();
             renderNotifications();
         };
 
         // ---- Multi-Assign Task Creation ----
+        async function assignTaskToEmployees(taskPayload, assignees, creator) {
+            return callAppsScript('assignTaskToEmployees', taskPayload, assignees, creator);
+        }
+
         document.getElementById('create-task-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const submitButton = document.getElementById('btn-submit-task');
@@ -1945,6 +1932,10 @@
                 if (!canAssignTasks(currentUser)) {
                     playChimeAndVibrate('alert');
                     showToast(NO_PERM_ERROR_MSG, 'error');
+                    return;
+                }
+                if (!window.google?.script?.run) {
+                    showToast(t('sheetsUnavailable'), 'error');
                     return;
                 }
                 if (selectedEmpIdsForTask.size === 0) {
@@ -1968,67 +1959,23 @@
                     showToast(t('selectOneEmpError'), 'error');
                     return;
                 }
-                const deadline = deadlineDate.toISOString();
                 const photoInput = document.getElementById('task-ref-photo');
                 let refPhoto = '';
-                if (photoInput.files[0]) refPhoto = await compressImage(photoInput.files[0]);
-
-                const useFirestore = Boolean(db && auth?.currentUser);
-                if (useFirestore && selectedEmployees.length * 2 > 500) {
-                    showToast(t('assignLimit'), 'error');
-                    return;
-                }
-                const batch = useFirestore ? writeBatch(db) : null;
-                const createdTasks = [];
-                const createdNotifications = [];
-
-                for (const emp of selectedEmployees) {
-                    const newTask = {
-                        assignedToId: normalizeEmpId(emp.empId),
-                        assignedToName: emp.name,
-                        assignedById: normalizeEmpId(currentUser.empId),
-                        assignedByName: currentUser.name,
-                        department: emp.department,
-                        priority,
-                        title,
-                        comment,
-                        deadline,
-                        refPhoto,
-                        proofPhoto: '',
-                        completionComment: '',
-                        status: 'active',
-                        reminderNotified: false,
-                        overdueNotified: false,
-                        createdAt: new Date().toISOString()
-                    };
-                    const taskRef = useFirestore
-                        ? doc(collection(db, 'artifacts', appId, 'public', 'data', 'tasks'))
-                        : null;
-                    const taskId = taskRef?.id || `local-${Date.now()}-${normalizeEmpId(emp.empId)}`;
-                    const notification = {
-                        taskId,
-                        targetIds: [normalizeEmpId(emp.empId)],
-                        title: t('newTaskAlertTitle'),
-                        body: `${emp.name}: ${title}${comment ? ` — ${comment}` : ''}`,
-                        readBy: [],
-                        createdAt: new Date().toISOString()
-                    };
-                    if (useFirestore) {
-                        const notificationRef = doc(collection(db, 'artifacts', appId, 'public', 'data', 'notifications'));
-                        batch.set(taskRef, newTask);
-                        batch.set(notificationRef, notification);
-                        createdTasks.push({ id: taskId, ...newTask });
-                        createdNotifications.push({ id: notificationRef.id, ...notification });
-                    } else {
-                        createdTasks.push({ id: taskId, ...newTask });
-                        createdNotifications.push({ id: `local-notif-${Date.now()}-${normalizeEmpId(emp.empId)}`, ...notification });
-                    }
+                if (photoInput.files[0]) {
+                    const compressedPhoto = await compressImage(photoInput.files[0]);
+                    refPhoto = await callAppsScript('storeTaskImage', compressedPhoto);
                 }
 
-                if (batch) await batch.commit();
-                tasks.unshift(...createdTasks);
-                notifications.unshift(...createdNotifications);
-                saveLocalState();
+                const result = await assignTaskToEmployees({
+                    title,
+                    description: comment,
+                    priority,
+                    deadline: deadlineDate.toISOString(),
+                    notificationTitle: t('newTaskAlertTitle'),
+                    refPhoto
+                }, selectedEmployees, currentUser);
+                tasks.unshift(...result.tasks);
+                notifications.unshift(...result.notifications);
                 playChimeAndVibrate('info');
                 closeModal('create-task-modal');
                 showToast(t('taskCreated'));
@@ -2036,7 +1983,7 @@
             } catch (err) {
                 console.error('Task save error:', err);
                 playChimeAndVibrate('alert');
-                showToast('حدث خطأ أثناء حفظ المهمة، يرجى المحاولة مرة أخرى', 'error');
+                showToast(err.message || 'حدث خطأ أثناء حفظ المهمة، يرجى المحاولة مرة أخرى', 'error');
             } finally {
                 submitButton.disabled = false;
                 submitButton.removeAttribute('aria-busy');
@@ -2132,25 +2079,12 @@
                 return;
             }
             if (!photoInput.files[0]) return;
-            const proofPhoto = await compressImage(photoInput.files[0]);
+            const compressedProof = await compressImage(photoInput.files[0]);
             const completionComment = document.getElementById('complete-comment-input').value.trim();
             const completedAt = new Date().toISOString();
-
-            try {
-                if (db && auth?.currentUser) {
-                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tasks', taskId), { proofPhoto, completionComment, status: 'completed', completedAt });
-                } else {
-                    Object.assign(task, { proofPhoto, completionComment, status: 'completed', completedAt });
-                }
-            } catch (err) {
-                console.error('Task completion save error:', err);
-                showToast(t('taskCompletionFailed'), 'error');
-                return;
-            }
-
-            let notificationFailed = false;
+            let notification = null;
             if (task.assignedById && normalizeEmpId(task.assignedById) !== normalizeEmpId(currentUser.empId)) {
-                const notification = {
+                notification = {
                     taskId,
                     targetIds: [task.assignedById],
                     title: t('completedAlertTitle'),
@@ -2158,30 +2092,33 @@
                     readBy: [],
                     createdAt: completedAt
                 };
-                try {
-                    if (db && auth?.currentUser) {
-                        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'notifications'), notification);
-                    } else {
-                        notifications.unshift({ id: `local-complete-${taskId}-${Date.now()}`, ...notification });
-                    }
-                } catch (err) {
-                    console.error('Completion notification save error:', err);
-                    notificationFailed = true;
-                }
             }
-            saveLocalState();
+            try {
+                const proofPhoto = await callAppsScript('storeTaskImage', compressedProof);
+                await callAppsScript('completeTask', taskId, proofPhoto, completionComment, completedAt, notification);
+                Object.assign(task, { proofPhoto, completionComment, status: 'completed', completedAt });
+            } catch (err) {
+                console.error('Task completion save error:', err);
+                showToast(err.message || t('taskCompletionFailed'), 'error');
+                return;
+            }
+
             playChimeAndVibrate('info');
             closeModal('complete-task-modal');
-            showToast(notificationFailed ? t('completionNotificationError') : t('taskCompleted'), notificationFailed ? 'error' : undefined);
+            showToast(t('taskCompleted'));
             renderAll();
         });
 
         window.deleteTask = async (id) => {
-            if (db && auth?.currentUser) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tasks', id));
-            else tasks = tasks.filter(task => task.id !== id);
-            saveLocalState();
-            showToast(t('deletedSuccess'));
-            renderAll();
+            try {
+                await callAppsScript('deleteTask', id);
+                tasks = tasks.filter(task => task.id !== id);
+                showToast(t('deletedSuccess'));
+                renderAll();
+            } catch (err) {
+                console.error('Task delete error:', err);
+                showToast(err.message || 'فشل حذف المهمة', 'error');
+            }
         };
 
         // ---- Employee CRUD (Strictly GM & Deputy Only) ----
@@ -2240,13 +2177,10 @@
                 department: document.getElementById('emp-dept-input').value
             };
             try {
-                if (db && auth?.currentUser) {
-                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'employees', empId), data);
-                } else {
-                    const idx = employees.findIndex(x => normalizeEmpId(x.empId) === empId);
-                    if (idx >= 0) employees[idx] = data;
-                    else employees.push(data);
-                }
+                await callAppsScript('saveEmployee', data);
+                const idx = employees.findIndex(x => normalizeEmpId(x.empId) === empId);
+                if (idx >= 0) employees[idx] = data;
+                else employees.push(data);
                 if (normalizeEmpId(currentUser?.empId) === empId) {
                     currentUser = data;
                     document.getElementById('header-user-name').textContent = displayEmpName(currentUser);
@@ -2262,7 +2196,7 @@
                 renderAll();
             } catch (err) {
                 console.error(err);
-                showToast('فشل حفظ بيانات الموظف', 'error');
+                showToast(err.message || 'فشل حفظ بيانات الموظف', 'error');
             }
         });
 
@@ -2274,14 +2208,14 @@
             }
             try {
                 const normalizedEmpId = normalizeEmpId(empId);
-                if (db && auth?.currentUser) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'employees', normalizedEmpId));
-                else employees = employees.filter(x => normalizeEmpId(x.empId) !== normalizedEmpId);
+                await callAppsScript('deleteEmployee', normalizedEmpId);
+                employees = employees.filter(x => normalizeEmpId(x.empId) !== normalizedEmpId);
                 saveLocalState();
                 showToast(t('deletedSuccess'));
                 renderAll();
             } catch (err) {
                 console.error(err);
-                showToast('فشل حذف الموظف', 'error');
+                showToast(err.message || 'فشل حذف الموظف', 'error');
             }
         };
 
@@ -2315,12 +2249,13 @@
             const id = document.getElementById('dept-doc-id').value;
             const name = document.getElementById('dept-name-input').value.trim();
             try {
+                const department = { id: id || `dept-${Date.now()}`, name };
+                await callAppsScript('saveDepartment', department);
                 if (id) {
-                    if (db && auth?.currentUser) await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'departments', id), { name });
-                    else { const d = departments.find(x => x.id === id); if (d) d.name = name; }
+                    const d = departments.find(x => x.id === id);
+                    if (d) d.name = name;
                 } else {
-                    if (db && auth?.currentUser) await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'departments'), { name });
-                    else departments.push({ id: `dept-${Date.now()}`, name });
+                    departments.push(department);
                 }
                 saveLocalState();
                 closeModal('department-modal');
@@ -2328,7 +2263,7 @@
                 renderAll();
             } catch (err) {
                 console.error(err);
-                showToast('فشل حفظ القسم', 'error');
+                showToast(err.message || 'فشل حفظ القسم', 'error');
             }
         });
 
@@ -2339,19 +2274,19 @@
                 return;
             }
             try {
-                if (db && auth?.currentUser) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'departments', id));
-                else departments = departments.filter(x => x.id !== id);
+                await callAppsScript('deleteDepartment', id);
+                departments = departments.filter(x => x.id !== id);
                 saveLocalState();
                 showToast(t('deletedSuccess'));
                 renderAll();
             } catch (err) {
                 console.error(err);
-                showToast('فشل حذف القسم', 'error');
+                showToast(err.message || 'فشل حذف القسم', 'error');
             }
         };
 
         // Boot
-        function syncSharedLocalState(showNewTaskToast = true) {
+        function syncSharedLocalState() {
             try {
                 const saved = JSON.parse(localStorage.getItem(LOCAL_STATE_KEY) || 'null');
                 if (!saved) return;
@@ -2363,20 +2298,6 @@
                     }
                 }
                 if (Array.isArray(saved.departments)) departments = saved.departments;
-                if (Array.isArray(saved.tasks)) {
-                    const updatedTasks = saved.tasks;
-                    if (showNewTaskToast && currentUser) {
-                        updatedTasks.forEach(task => {
-                            if (!knownTaskIds.has(task.id) && isTaskAssignedTo(task, currentUser)) {
-                                playChimeAndVibrate('info');
-                                showToast(`${t('newTaskAlertTitle')} ${task.title || task.comment}`, 'info');
-                            }
-                            if (task.id) knownTaskIds.add(task.id);
-                        });
-                    }
-                    tasks = updatedTasks;
-                }
-                if (Array.isArray(saved.notifications)) notifications = saved.notifications;
                 populateFilterDropdowns();
                 if (currentUser) renderAll();
             } catch (err) {
@@ -2386,15 +2307,14 @@
 
         if ('BroadcastChannel' in window) {
             taskStateChannel = new BroadcastChannel('al-taawon-erbil-task-state');
-            taskStateChannel.onmessage = () => syncSharedLocalState(true);
+            taskStateChannel.onmessage = () => syncSharedLocalState();
         }
         window.addEventListener('storage', (event) => {
-            if (event.key === LOCAL_STATE_KEY) syncSharedLocalState(true);
+            if (event.key === LOCAL_STATE_KEY) syncSharedLocalState();
         });
 
         loadLocalState();
         setLanguage('ar');
-        initFirebase();
         restoreSessionUser();
     </script>
 </body>
