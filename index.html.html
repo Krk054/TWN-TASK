@@ -1034,6 +1034,7 @@
         let departments = INITIAL_DEPARTMENTS.map((name, i) => ({ id: `dept-${i}`, name }));
         let tasks = [];
         let notifications = [];
+        let taskStateChannel = null;
         let selectedEmpIdsForTask = new Set();
         const selectedNotifIds = new Set();
         const alertedTaskIds = new Set();
@@ -1063,6 +1064,9 @@
         function saveLocalState() {
             try {
                 localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify({ employees, departments, tasks, notifications }));
+                if (typeof taskStateChannel !== 'undefined' && taskStateChannel) {
+                    taskStateChannel.postMessage({ type: 'state-updated' });
+                }
             } catch (err) {
                 console.error('Failed to save local state:', err);
             }
@@ -1087,7 +1091,7 @@
                 const savedValue = localStorage.getItem(SESSION_USER_KEY) || sessionStorage.getItem(SESSION_USER_KEY);
                 const saved = JSON.parse(savedValue || 'null');
                 if (!saved?.empId) return;
-                const found = employees.find(emp => emp.empId === String(saved.empId));
+                const found = employees.find(emp => normalizeEmpId(emp.empId) === normalizeEmpId(saved.empId));
                 if (found) applySignedInUser(found);
                 else {
                     localStorage.removeItem(SESSION_USER_KEY);
@@ -1107,6 +1111,10 @@
         const isManager = (role) => ['gm', 'manager', 'Branch Manager', 'deputy'].includes(role);
         const isSupervisorOrAbove = (role) => isManager(role) || role === 'supervisor';
         const canAssignTasks = (user) => Boolean(user && isSupervisorOrAbove(user.role));
+        const normalizeEmpId = (empId) => String(empId ?? '').trim();
+        const isTaskAssignedTo = (task, user) => user && normalizeEmpId(task?.assignedToId) === normalizeEmpId(user.empId);
+        const isNotificationTarget = (notification, user) => Boolean(user && (notification?.targetIds || []).some(id => normalizeEmpId(id) === normalizeEmpId(user.empId)));
+        const isNotificationReadBy = (notification, user) => Boolean(user && (notification?.readBy || []).some(id => normalizeEmpId(id) === normalizeEmpId(user.empId)));
         const roleLabel = (role) => t(`role_${role === 'supervisor' ? 'sup' : role === 'employee' ? 'emp' : role === 'deputy' ? 'deputy' : role === 'manager' || role === 'Branch Manager' ? 'manager' : role === 'gm' ? 'gm' : role}`);
         const displayEmpName = (emp) => currentLang === 'en' ? (emp.nameEn || emp.name) : emp.name;
 
@@ -1268,7 +1276,7 @@
                     }
                     saveLocalState();
                     if (currentUser) {
-                        const freshUser = employees.find(emp => emp.empId === currentUser.empId);
+                        const freshUser = employees.find(emp => normalizeEmpId(emp.empId) === normalizeEmpId(currentUser.empId));
                         if (freshUser) currentUser = freshUser;
                         saveSessionUser();
                     }
@@ -1281,7 +1289,7 @@
                     if (initialTasksLoaded && currentUser) {
                         updated.forEach(tk => {
                             if (!knownTaskIds.has(tk.id)) {
-                                if (tk.assignedToId === currentUser.empId) {
+                                if (isTaskAssignedTo(tk, currentUser)) {
                                     playChimeAndVibrate('info');
                                     showToast(`${t('newTaskAlertTitle')} ${tk.comment}`, 'info');
                                 }
@@ -1339,7 +1347,7 @@
             const empId = document.getElementById('login-emp-id').value.trim();
             const password = document.getElementById('login-password').value;
 
-            const found = employees.find(emp => emp.empId === empId);
+            const found = employees.find(emp => normalizeEmpId(emp.empId) === normalizeEmpId(empId));
             if (!found || password !== `${empId}$$`) {
                 playChimeAndVibrate('alert');
                 showToast(t('invalidLogin'), 'error');
@@ -1415,9 +1423,13 @@
             if (isManager(currentUser.role)) {
                 list = tasks;
             } else if (currentUser.role === 'supervisor') {
-                list = tasks.filter(tk => tk.assignedById === currentUser.empId || tk.department === currentUser.department);
+                list = tasks.filter(tk =>
+                    isTaskAssignedTo(tk, currentUser) ||
+                    normalizeEmpId(tk.assignedById) === normalizeEmpId(currentUser.empId) ||
+                    tk.department === currentUser.department
+                );
             } else {
-                list = tasks.filter(tk => tk.assignedToId === currentUser.empId);
+                list = tasks.filter(tk => isTaskAssignedTo(tk, currentUser));
             }
             return list;
         }
@@ -1450,7 +1462,7 @@
                 const timeUntilDeadline = new Date(tk.deadline).getTime() - Date.now();
                 if (
                     tk.status !== 'completed' &&
-                    currentUser.empId === tk.assignedToId &&
+                    isTaskAssignedTo(tk, currentUser) &&
                     timeUntilDeadline > 0 &&
                     timeUntilDeadline <= 15 * 60_000 &&
                     !tk.reminderNotified &&
@@ -1486,7 +1498,7 @@
                 if (tk.status !== 'completed' && Date.now() > new Date(tk.deadline).getTime()) {
                     if (!tk.overdueNotified && !alertedTaskIds.has(tk.id)) {
                         alertedTaskIds.add(tk.id);
-                        if (currentUser.empId === tk.assignedToId || currentUser.empId === tk.assignedById) {
+                        if (isTaskAssignedTo(tk, currentUser) || normalizeEmpId(currentUser.empId) === normalizeEmpId(tk.assignedById)) {
                             playChimeAndVibrate('alert');
                             showToast(`${t('overdueAlertTitle')} ${tk.assignedToName}`, 'error');
                         }
@@ -1520,7 +1532,7 @@
         }
 
         function updatePendingBadges(visibleTasks) {
-            const pendingCount = visibleTasks.filter(tk => tk.status !== 'completed' && (currentUser.role === 'employee' ? tk.assignedToId === currentUser.empId : true)).length;
+            const pendingCount = visibleTasks.filter(tk => tk.status !== 'completed' && (currentUser.role === 'employee' ? isTaskAssignedTo(tk, currentUser) : true)).length;
             ['desktop-tasks-badge', 'mobile-tasks-badge'].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;
@@ -1544,8 +1556,8 @@
                 : st === 'completed' ? 'border-emerald-200 dark:border-emerald-900'
                 : 'border-slate-200 dark:border-slate-800';
 
-            const canComplete = st !== 'completed' && currentUser.empId === tk.assignedToId;
-            const canDelete = isManager(currentUser.role) || currentUser.empId === tk.assignedById;
+            const canComplete = st !== 'completed' && isTaskAssignedTo(tk, currentUser);
+            const canDelete = isManager(currentUser.role) || normalizeEmpId(currentUser.empId) === normalizeEmpId(tk.assignedById);
 
             return `
             <div class="bg-white dark:bg-slate-900 rounded-2xl border ${borderClass} shadow-sm p-4 flex flex-col gap-3 transition-all hover:shadow-md">
@@ -1618,7 +1630,7 @@
                     if (dateFilter === 'week' && created < weekStart) return false;
                 }
                 if (query) {
-                    const emp = employees.find(e => e.empId === tk.assignedToId);
+                    const emp = employees.find(e => normalizeEmpId(e.empId) === normalizeEmpId(tk.assignedToId));
                     const haystack = `${tk.assignedToName} ${emp?.nameEn || ''} ${tk.assignedToId} ${tk.department} ${tk.comment}`.toLowerCase();
                     if (!haystack.includes(query)) return false;
                 }
@@ -1783,8 +1795,8 @@
 
         function renderNotifications() {
             if (!currentUser) return;
-            const myNotifs = notifications.filter(n => (n.targetIds || []).includes(currentUser.empId));
-            const unread = myNotifs.filter(n => !(n.readBy || []).includes(currentUser.empId));
+            const myNotifs = notifications.filter(n => isNotificationTarget(n, currentUser));
+            const unread = myNotifs.filter(n => !isNotificationReadBy(n, currentUser));
             const unreadIds = new Set(unread.map(n => n.id));
             selectedNotifIds.forEach(id => {
                 if (!unreadIds.has(id)) selectedNotifIds.delete(id);
@@ -1807,7 +1819,7 @@
                 return;
             }
             list.innerHTML = myNotifs.map(n => {
-                const isRead = (n.readBy || []).includes(currentUser.empId);
+                const isRead = isNotificationReadBy(n, currentUser);
                 return `
                 <div class="p-3.5 rounded-2xl border ${isRead ? 'bg-slate-50 dark:bg-slate-800 border-slate-100 dark:border-slate-700' : 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900'}">
                     <div class="flex items-start justify-between gap-2">
@@ -1826,7 +1838,7 @@
         window.toggleNotificationSelection = (id, checked) => {
            if (!currentUser) return;
            const notification = notifications.find(n => n.id === id);
-           if (!notification || !(notification.targetIds || []).includes(currentUser.empId) || (notification.readBy || []).includes(currentUser.empId)) return;
+           if (!notification || !isNotificationTarget(notification, currentUser) || isNotificationReadBy(notification, currentUser)) return;
            if (checked) selectedNotifIds.add(id);
            else selectedNotifIds.delete(id);
            renderNotifications();
@@ -1834,8 +1846,8 @@
         window.toggleAllNotifications = (checked) => {
            if (!currentUser) return;
            const unread = notifications.filter(n =>
-               (n.targetIds || []).includes(currentUser.empId) &&
-               !(n.readBy || []).includes(currentUser.empId)
+               isNotificationTarget(n, currentUser) &&
+               !isNotificationReadBy(n, currentUser)
            );
            unread.forEach(n => checked ? selectedNotifIds.add(n.id) : selectedNotifIds.delete(n.id));
            renderNotifications();
@@ -1845,7 +1857,7 @@
            const selectedIds = [...selectedNotifIds];
            for (const id of selectedIds) {
                const notification = notifications.find(n =>
-                   n.id === id && (n.targetIds || []).includes(currentUser.empId)
+                   n.id === id && isNotificationTarget(n, currentUser)
                );
                if (!notification) {
                    selectedNotifIds.delete(id);
@@ -1871,7 +1883,7 @@
            showToast(t('notificationsMarkedRead'));
         };
         window.markNotifRead = async (id) => {
-           const n = notifications.find(x => x.id === id && (x.targetIds || []).includes(currentUser?.empId));
+           const n = notifications.find(x => x.id === id && isNotificationTarget(x, currentUser));
            if (!n || !currentUser) return;
            const readBy = Array.from(new Set([...(n.readBy || []), currentUser.empId]));
            try {
@@ -1910,12 +1922,12 @@
                 if (photoInput.files[0]) refPhoto = await compressImage(photoInput.files[0]);
 
                 for (const empId of selectedEmpIdsForTask) {
-                    const emp = employees.find(x => x.empId === empId);
+                    const emp = employees.find(x => normalizeEmpId(x.empId) === normalizeEmpId(empId));
                     if (!emp) continue;
                     const newTask = {
-                        assignedToId: emp.empId,
+                        assignedToId: normalizeEmpId(emp.empId),
                         assignedToName: emp.name,
-                        assignedById: currentUser.empId,
+                        assignedById: normalizeEmpId(currentUser.empId),
                         assignedByName: currentUser.name,
                         department: emp.department,
                         priority,
@@ -1929,14 +1941,17 @@
                         overdueNotified: false,
                         createdAt: new Date().toISOString()
                     };
+                    let taskId = '';
                     if (db && auth?.currentUser) {
-                        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'tasks'), newTask);
+                        const taskRef = await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'tasks'), newTask);
+                        taskId = taskRef.id;
                     } else {
-                        tasks.unshift({ id: `local-${Date.now()}-${empId}`, ...newTask });
+                        taskId = `local-${Date.now()}-${empId}`;
+                        tasks.unshift({ id: taskId, ...newTask });
                     }
                     const notification = {
-                        taskId: `task-for-${empId}`,
-                        targetIds: [empId],
+                        taskId,
+                        targetIds: [normalizeEmpId(emp.empId)],
                         title: t('newTaskAlertTitle'),
                         body: `${emp.name}: ${comment}`,
                         readBy: [],
@@ -2067,7 +2082,7 @@
             }
 
             let notificationFailed = false;
-            if (task.assignedById && task.assignedById !== currentUser.empId) {
+            if (task.assignedById && normalizeEmpId(task.assignedById) !== normalizeEmpId(currentUser.empId)) {
                 const notification = {
                     taskId,
                     targetIds: [task.assignedById],
@@ -2112,9 +2127,10 @@
             const deptSel = document.getElementById('emp-dept-input');
             deptSel.innerHTML = departments.map(d => `<option value="${d.name}">${d.name}</option>`).join('');
             if (empId) {
-                const emp = employees.find(e => e.empId === empId);
-                document.getElementById('emp-doc-id').value = emp.empId;
-                document.getElementById('emp-id-input').value = emp.empId;
+                const emp = employees.find(e => normalizeEmpId(e.empId) === normalizeEmpId(empId));
+                if (!emp) return;
+                document.getElementById('emp-doc-id').value = normalizeEmpId(emp.empId);
+                document.getElementById('emp-id-input').value = normalizeEmpId(emp.empId);
                 document.getElementById('emp-id-input').disabled = true;
                 document.getElementById('emp-name-input').value = emp.name;
                 document.getElementById('emp-name-en-input').value = emp.nameEn || '';
@@ -2143,8 +2159,8 @@
                 return;
             }
             const isEdit = !!document.getElementById('emp-doc-id').value;
-            const empId = document.getElementById('emp-id-input').value.trim();
-            if (!isEdit && employees.some(x => x.empId === empId)) {
+            const empId = normalizeEmpId(document.getElementById('emp-id-input').value);
+            if (!isEdit && employees.some(x => normalizeEmpId(x.empId) === empId)) {
                 showToast(t('empIdExists'), 'error');
                 return;
             }
@@ -2160,11 +2176,11 @@
                 if (db && auth?.currentUser) {
                     await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'employees', empId), data);
                 } else {
-                    const idx = employees.findIndex(x => x.empId === empId);
+                    const idx = employees.findIndex(x => normalizeEmpId(x.empId) === empId);
                     if (idx >= 0) employees[idx] = data;
                     else employees.push(data);
                 }
-                if (currentUser?.empId === empId) {
+                if (normalizeEmpId(currentUser?.empId) === empId) {
                     currentUser = data;
                     document.getElementById('header-user-name').textContent = displayEmpName(currentUser);
                     document.getElementById('header-user-role').textContent = roleLabel(currentUser.role);
@@ -2190,8 +2206,9 @@
                 return;
             }
             try {
-                if (db && auth?.currentUser) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'employees', empId));
-                else employees = employees.filter(x => x.empId !== empId);
+                const normalizedEmpId = normalizeEmpId(empId);
+                if (db && auth?.currentUser) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'employees', normalizedEmpId));
+                else employees = employees.filter(x => normalizeEmpId(x.empId) !== normalizedEmpId);
                 saveLocalState();
                 showToast(t('deletedSuccess'));
                 renderAll();
@@ -2267,6 +2284,47 @@
         };
 
         // Boot
+        function syncSharedLocalState(showNewTaskToast = true) {
+            try {
+                const saved = JSON.parse(localStorage.getItem(LOCAL_STATE_KEY) || 'null');
+                if (!saved) return;
+                if (Array.isArray(saved.employees)) {
+                    employees = saved.employees;
+                    if (currentUser) {
+                        const freshUser = employees.find(emp => normalizeEmpId(emp.empId) === normalizeEmpId(currentUser.empId));
+                        if (freshUser) currentUser = freshUser;
+                    }
+                }
+                if (Array.isArray(saved.departments)) departments = saved.departments;
+                if (Array.isArray(saved.tasks)) {
+                    const updatedTasks = saved.tasks;
+                    if (showNewTaskToast && currentUser) {
+                        updatedTasks.forEach(task => {
+                            if (!knownTaskIds.has(task.id) && isTaskAssignedTo(task, currentUser)) {
+                                playChimeAndVibrate('info');
+                                showToast(`${t('newTaskAlertTitle')} ${task.comment}`, 'info');
+                            }
+                            if (task.id) knownTaskIds.add(task.id);
+                        });
+                    }
+                    tasks = updatedTasks;
+                }
+                if (Array.isArray(saved.notifications)) notifications = saved.notifications;
+                populateFilterDropdowns();
+                if (currentUser) renderAll();
+            } catch (err) {
+                console.error('Failed to sync shared local state:', err);
+            }
+        }
+
+        if ('BroadcastChannel' in window) {
+            taskStateChannel = new BroadcastChannel('al-taawon-erbil-task-state');
+            taskStateChannel.onmessage = () => syncSharedLocalState(true);
+        }
+        window.addEventListener('storage', (event) => {
+            if (event.key === LOCAL_STATE_KEY) syncSharedLocalState(true);
+        });
+
         loadLocalState();
         setLanguage('ar');
         initFirebase();
