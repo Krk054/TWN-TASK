@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>التعاون | نظام تنسيق المهام - فرع أربيل</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js for Interactive Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        taawon: {
+                            DEFAULT: '#009B4D',
+                            dark: '#007A3D',
+                            light: '#E6F5ED',
+                            hover: '#008743'
+                        }
+                    },
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                        inter: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Cairo', 'Inter', sans-serif; }
+        [dir="ltr"] body { font-family: 'Inter', 'Cairo', sans-serif; }
+        .glass-header { backdrop-filter: blur(10px); }
+        .toast-enter { animation: slideIn 0.3s ease-out forwards; }
+        @keyframes slideIn {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        ::-webkit-scrollbar-thumb:hover { background: #009B4D; }
+        .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0.5rem); }
+    </style>
+</head>
+<body class="bg-[#F4F6F8] dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[150] flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+    <!-- Login View -->
+    <div id="login-view" class="min-h-screen flex flex-col items-center justify-center p-4 bg-gradient-to-br from-emerald-50 via-white to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/30">
+        <!-- Top Utility Bar -->
+        <div class="mb-6 flex items-center gap-2">
+            <div class="flex items-center gap-1 bg-white dark:bg-slate-800 p-1.5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                <button onclick="setLanguage('ar')" data-lang="ar" class="lang-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all">العربية</button>
+                <button onclick="setLanguage('ku')" data-lang="ku" class="lang-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all">کوردی</button>
+                <button onclick="setLanguage('en')" data-lang="en" class="lang-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all">EN</button>
+            </div>
+            <button onclick="toggleTheme()" class="p-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm text-slate-600 dark:text-amber-400 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all" title="Toggle Theme">
+                <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+            </button>
+        </div>
+
+        <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-xl border border-slate-100 dark:border-slate-800 p-8 text-center">
+            <!-- Al-Taawon Logo SVG -->
+            <div class="w-24 h-24 mx-auto mb-4 flex items-center justify-center bg-taawon-light dark:bg-emerald-950/60 rounded-3xl p-3 shadow-inner">
+                <svg viewBox="0 0 120 120" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="38" cy="22" r="9.5" fill="#009B4D"/>
+                    <circle cx="38" cy="45" r="9.5" fill="#009B4D"/>
+                    <circle cx="38" cy="98" r="9.5" fill="#009B4D"/>
+                    <path d="M16 62 L38 82 L106 32" stroke="#009B4D" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                </svg>
+            </div>
+            <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white mb-1" data-i18n="appTitle">التعاون</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-6" data-i18n="loginSubtitle">نظام تنسيق وإدارة المهام - فرع أربيل</p>
+
+            <form id="login-form" class="space-y-4 text-start">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5" data-i18n="empIdLabel">الرقم الوظيفي</label>
+                    <input type="text" id="login-emp-id" required inputmode="numeric" placeholder="14869"
+                        class="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:border-taawon focus:ring-4 focus:ring-taawon/15 outline-none text-center text-base font-bold tracking-wider transition-all">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5" data-i18n="passwordLabel">كلمة المرور</label>
+                    <div class="relative">
+                        <input type="password" id="login-password" required placeholder="••••••••"
+                            class="w-full px-4 py-3 pe-11 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:border-taawon focus:ring-4 focus:ring-taawon/15 outline-none text-center text-base font-bold tracking-wider transition-all">
+                        <button type="button" onclick="togglePasswordVisibility()" class="absolute top-1/2 -translate-y-1/2 end-3.5 text-slate-400 hover:text-taawon transition-colors">
+                            <i id="pwd-eye-icon" data-lucide="eye" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit"
+                    class="w-full bg-taawon hover:bg-taawon-dark text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-taawon/25 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-5 h-5"></i>
+                    <span data-i18n="loginBtn">دخول للنظام</span>
+                </button>
+            </form>
+
+            <!-- Subtle Helper Hint -->
+            <div class="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 flex flex-col items-center gap-2">
+                <button type="button" onclick="openModal('login-hint-modal')" class="text-xs font-bold text-taawon hover:underline flex items-center gap-1.5">
+                    <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
+                    <span data-i18n="loginHelpLink">مساعدة في تسجيل الدخول؟</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App View -->
+    <div id="app-view" class="hidden flex-col min-h-screen pb-20 lg:pb-6">
+        <!-- Header -->
+        <header class="glass-header bg-white/95 dark:bg-slate-900/95 sticky top-0 z-40 border-b border-slate-200 dark:border-slate-800 px-4 py-3">
+            <div class="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <div class="w-10 h-10 bg-taawon-light dark:bg-emerald-950/70 rounded-xl p-1.5 flex items-center justify-center shrink-0">
+                        <svg viewBox="0 0 120 120" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="38" cy="22" r="9.5" fill="#009B4D"/>
+                            <circle cx="38" cy="45" r="9.5" fill="#009B4D"/>
+                            <circle cx="38" cy="98" r="9.5" fill="#009B4D"/>
+                            <path d="M16 62 L38 82 L106 32" stroke="#009B4D" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 class="font-extrabold text-slate-900 dark:text-white leading-tight text-sm sm:text-base truncate" data-i18n="appTitle">التعاون</h2>
+                        <div class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                            <span id="header-user-name" class="font-bold text-slate-700 dark:text-slate-200 truncate max-w-[120px] sm:max-w-[200px]"></span>
+                            <span id="header-user-role" class="bg-taawon-light dark:bg-emerald-950 text-taawon-dark dark:text-emerald-400 px-2 py-0.5 rounded-md font-bold text-[10px] shrink-0"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Desktop Navigation Tabs -->
+                <nav class="hidden lg:flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl">
+                    <button onclick="switchTab('tasks')" data-tab="tasks" class="nav-tab relative px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
+                        <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                        <span data-i18n="tabTasks">المهام</span>
+                        <span id="desktop-tasks-badge" class="hidden min-w-[18px] h-[18px] px-1 bg-red-600 text-white text-[10px] font-extrabold rounded-full flex items-center justify-center">0</span>
+                    </button>
+                    <button onclick="switchTab('analytics')" data-tab="analytics" class="nav-tab manager-only hidden px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                        <span data-i18n="tabAnalytics">الإحصائيات</span>
+                    </button>
+                    <button onclick="switchTab('employees')" data-tab="employees" class="nav-tab manager-only hidden px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                        <span data-i18n="tabEmployees">الموظفين</span>
+                    </button>
+                    <button onclick="switchTab('departments')" data-tab="departments" class="nav-tab manager-only hidden px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2">
+                        <i data-lucide="building-2" class="w-4 h-4"></i>
+                        <span data-i18n="tabDepartments">الأقسام</span>
+                    </button>
+                </nav>
+
+                <!-- Utility Icons -->
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button onclick="toggleTheme()" class="p-2 rounded-xl text-slate-600 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Theme">
+                        <i data-lucide="moon" class="w-5 h-5 dark:hidden"></i>
+                        <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+                    </button>
+                    <button onclick="openNotifications()" class="relative p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                        <i data-lucide="bell" class="w-5 h-5"></i>
+                        <span id="notif-badge" class="hidden absolute -top-0.5 -end-0.5 min-w-[18px] h-[18px] px-1 bg-red-600 text-white text-[10px] font-extrabold rounded-full flex items-center justify-center">0</span>
+                    </button>
+                    <select id="header-lang-select" onchange="setLanguage(this.value)"
+                        class="text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-1.5 outline-none cursor-pointer">
+                        <option value="ar">العربية</option>
+                        <option value="ku">کوردی</option>
+                        <option value="en">EN</option>
+                    </select>
+                    <button onclick="logout()" class="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-600 transition-colors">
+                        <i data-lucide="log-out" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="max-w-7xl w-full mx-auto p-4 flex-1">
+            <!-- TAB 1: TASKS -->
+            <section id="tab-tasks" class="space-y-4">
+                <!-- Quick Summary Row -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400" data-i18n="statTotal">إجمالي المهام</p>
+                            <p id="task-stat-total" class="text-xl font-extrabold text-slate-900 dark:text-white">0</p>
+                        </div>
+                        <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center"><i data-lucide="layers" class="w-4 h-4"></i></div>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-amber-200/80 dark:border-amber-900/50 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-[11px] font-semibold text-amber-700 dark:text-amber-400" data-i18n="status_active">قيد التنفيذ</p>
+                            <p id="task-stat-active" class="text-xl font-extrabold text-amber-600 dark:text-amber-400">0</p>
+                        </div>
+                        <div class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center"><i data-lucide="clock" class="w-4 h-4"></i></div>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-red-200/80 dark:border-red-900/50 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-[11px] font-semibold text-red-700 dark:text-red-400" data-i18n="status_overdue">متأخرة</p>
+                            <p id="task-stat-overdue" class="text-xl font-extrabold text-red-600 dark:text-red-400">0</p>
+                        </div>
+                        <div class="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center"><i data-lucide="alert-triangle" class="w-4 h-4"></i></div>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-emerald-200/80 dark:border-emerald-900/50 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-[11px] font-semibold text-taawon-dark dark:text-emerald-400" data-i18n="status_completed">مكتملة</p>
+                            <p id="task-stat-completed" class="text-xl font-extrabold text-taawon dark:text-emerald-400">0</p>
+                        </div>
+                        <div class="w-9 h-9 rounded-xl bg-taawon-light dark:bg-emerald-950/60 text-taawon dark:text-emerald-400 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-4 h-4"></i></div>
+                    </div>
+                </div>
+
+                <!-- Search, Advanced Filters, View Mode Toggle & New Task Button -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                    <div class="flex flex-col lg:flex-row gap-2.5 items-stretch lg:items-center justify-between">
+                        <div class="relative flex-1">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5"></i>
+                            <input type="text" id="search-input" oninput="renderTasks()"
+                                class="w-full ps-10 pe-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:border-taawon outline-none text-sm"
+                                data-i18n-placeholder="searchPlaceholder" placeholder="بحث باسم الموظف (عربي/إنكليزي) أو الرقم الوظيفي...">
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <!-- View Mode Toggle -->
+                            <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+                                <button onclick="setViewMode('cards')" id="view-btn-cards" class="px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all">
+                                    <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                                    <span data-i18n="viewCards">بطاقات</span>
+                                </button>
+                                <button onclick="setViewMode('kanban')" id="view-btn-kanban" class="px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all">
+                                    <i data-lucide="columns-3" class="w-3.5 h-3.5"></i>
+                                    <span data-i18n="viewKanban">أعمدة</span>
+                                </button>
+                            </div>
+
+                            <button id="btn-new-task" onclick="openCreateTaskModal()"
+                                class="hidden items-center justify-center gap-2 bg-taawon hover:bg-taawon-dark text-white px-4 py-2.5 rounded-xl text-sm font-bold shadow-md shadow-taawon/20 transition-all active:scale-[0.98] shrink-0">
+                                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                                <span data-i18n="newTaskBtn">إضافة مهمة جديدة</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filter Dropdowns -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <select id="filter-dept" onchange="renderTasks()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold outline-none">
+                            <option value="all" data-i18n="allDepts">كل الأقسام</option>
+                        </select>
+                        <select id="filter-supervisor" onchange="renderTasks()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold outline-none">
+                            <option value="all" data-i18n="allSupervisors">كل المشرفين</option>
+                        </select>
+                        <select id="filter-date" onchange="renderTasks()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold outline-none">
+                            <option value="all" data-i18n="dateAll">كل التواريخ</option>
+                            <option value="today" data-i18n="dateToday">اليوم</option>
+                            <option value="yesterday" data-i18n="dateYesterday">أمس</option>
+                            <option value="week" data-i18n="dateWeek">هذا الأسبوع</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Tasks Container (Cards View OR Kanban View) -->
+                <div id="tasks-container"></div>
+            </section>
+
+            <!-- TAB 2: ANALYTICS (Chart.js) -->
+            <section id="tab-analytics" class="hidden space-y-5">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500 dark:text-slate-400" data-i18n="statTotal">إجمالي المهام</p>
+                        <p id="an-total" class="text-3xl font-extrabold text-slate-900 dark:text-white mt-1">0</p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-amber-200 dark:border-amber-900/50 shadow-sm">
+                        <p class="text-xs font-bold text-amber-700 dark:text-amber-400" data-i18n="status_active">قيد التنفيذ</p>
+                        <p id="an-active" class="text-3xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">0</p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-red-200 dark:border-red-900/50 shadow-sm">
+                        <p class="text-xs font-bold text-red-700 dark:text-red-400" data-i18n="status_overdue">متأخرة</p>
+                        <p id="an-overdue" class="text-3xl font-extrabold text-red-600 dark:text-red-400 mt-1">0</p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-emerald-200 dark:border-emerald-900/50 shadow-sm">
+                        <p class="text-xs font-bold text-taawon-dark dark:text-emerald-400" data-i18n="status_completed">مكتملة</p>
+                        <p id="an-completed" class="text-3xl font-extrabold text-taawon dark:text-emerald-400 mt-1">0</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <!-- Department Performance Chart -->
+                    <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <h3 class="font-extrabold text-slate-900 dark:text-white mb-4 flex items-center gap-2 text-sm">
+                            <i data-lucide="building-2" class="w-4 h-4 text-taawon"></i>
+                            <span data-i18n="deptChartTitle">مقارنة أداء الأقسام (مكتملة vs متأخرة)</span>
+                        </h3>
+                        <div class="h-72 relative">
+                            <canvas id="deptChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Employee Speed & Volume Chart -->
+                    <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                        <h3 class="font-extrabold text-slate-900 dark:text-white mb-4 flex items-center gap-2 text-sm">
+                            <i data-lucide="gauge" class="w-4 h-4 text-taawon"></i>
+                            <span data-i18n="empSpeedChartTitle">سرعة الإنجاز (متوسط الدقائق) وعدد المهام</span>
+                        </h3>
+                        <div class="h-72 relative">
+                            <canvas id="empSpeedChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: EMPLOYEES (GM & Deputy Only) -->
+            <section id="tab-employees" class="hidden space-y-4">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-extrabold text-slate-900 dark:text-white" data-i18n="tabEmployees">إدارة الموظفين</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="employeesSubtitle">45 موظفاً - إضافة وتعديل وحذف الموظفين والأرقام الوظيفية</p>
+                    </div>
+                    <button onclick="openEmployeeModal()" class="bg-taawon hover:bg-taawon-dark text-white px-4 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span data-i18n="addEmployeeBtn">إضافة موظف</span>
+                    </button>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-start">
+                            <thead class="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold border-b border-slate-200 dark:border-slate-700">
+                                <tr>
+                                    <th class="p-3.5 text-start" data-i18n="empIdLabel">الرقم الوظيفي</th>
+                                    <th class="p-3.5 text-start" data-i18n="empNameLabel">الاسم</th>
+                                    <th class="p-3.5 text-start" data-i18n="positionLabel">المسمى الوظيفي</th>
+                                    <th class="p-3.5 text-start" data-i18n="roleLabel">الصلاحية</th>
+                                    <th class="p-3.5 text-start" data-i18n="deptLabel">القسم</th>
+                                    <th class="p-3.5 text-center" data-i18n="actionsLabel">إجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="employees-table-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: DEPARTMENTS (GM & Deputy Only) -->
+            <section id="tab-departments" class="hidden space-y-4">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-extrabold text-slate-900 dark:text-white" data-i18n="tabDepartments">إدارة الأقسام</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="departmentsSubtitle">إضافة وتعديل وحذف أقسام فرع أربيل</p>
+                    </div>
+                    <button onclick="openDepartmentModal()" class="bg-taawon hover:bg-taawon-dark text-white px-4 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span data-i18n="addDeptBtn">إضافة قسم</span>
+                    </button>
+                </div>
+                <div id="departments-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </section>
+        </main>
+
+        <!-- Mobile Bottom Navigation -->
+        <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-2 py-2 safe-bottom shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+            <div class="flex items-center justify-around">
+                <button onclick="switchTab('tasks')" data-tab="tasks" class="mobile-nav-tab relative flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold transition-all">
+                    <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+                    <span data-i18n="tabTasks">المهام</span>
+                    <span id="mobile-tasks-badge" class="hidden absolute top-0 end-1 min-w-[16px] h-[16px] px-1 bg-red-600 text-white text-[9px] font-extrabold rounded-full flex items-center justify-center">0</span>
+                </button>
+                <button onclick="switchTab('analytics')" data-tab="analytics" class="mobile-nav-tab manager-only hidden flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold transition-all">
+                    <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                    <span data-i18n="tabAnalytics">الإحصائيات</span>
+                </button>
+                <button onclick="switchTab('employees')" data-tab="employees" class="mobile-nav-tab manager-only hidden flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold transition-all">
+                    <i data-lucide="users" class="w-5 h-5"></i>
+                    <span data-i18n="tabEmployees">الموظفين</span>
+                </button>
+                <button onclick="switchTab('departments')" data-tab="departments" class="mobile-nav-tab manager-only hidden flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold transition-all">
+                    <i data-lucide="building-2" class="w-5 h-5"></i>
+                    <span data-i18n="tabDepartments">الأقسام</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- MODAL: LOGIN HINT -->
+    <div id="login-hint-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-sm p-6 shadow-2xl border border-slate-100 dark:border-slate-800">
+            <h3 class="font-extrabold text-base text-slate-900 dark:text-white mb-2 flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-5 h-5 text-taawon"></i>
+                <span data-i18n="loginHelpTitle">تعليمات الدخول</span>
+            </h3>
+            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4" data-i18n="loginHelpText">
+                كلمة المرور الخاصة بكل موظف هي الرقم الوظيفي متبوعاً بعلامتي الدولار ($$).<br>
+                مثال: إذا كان رقمك الوظيفي <strong class="text-taawon">14869</strong> فإن كلمة المرور هي <strong class="text-taawon">14869$$</strong>.
+            </p>
+            <button onclick="closeModal('login-hint-modal')" class="w-full bg-taawon text-white font-bold py-2.5 rounded-xl text-sm" data-i18n="closeBtn">حسناً</button>
+        </div>
+    </div>
+
+    <!-- MODAL: CREATE TASK (Multi-select Employees & Entire Department) -->
+    <div id="create-task-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-xl max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-100 dark:border-slate-800">
+            <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between sticky top-0 bg-white dark:bg-slate-900 z-10">
+                <h3 class="font-extrabold text-lg text-slate-900 dark:text-white" data-i18n="newTaskBtn">إضافة مهمة جديدة</h3>
+                <button onclick="closeModal('create-task-modal')" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="create-task-form" class="p-5 space-y-4">
+                <!-- Select Department Quick Action -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-xs font-bold text-slate-700 dark:text-slate-300" data-i18n="deptLabel">القسم</label>
+                        <button type="button" onclick="selectEntireDepartment()" class="text-[11px] font-bold bg-taawon-light dark:bg-emerald-950 text-taawon-dark dark:text-emerald-400 px-2.5 py-1 rounded-lg hover:bg-emerald-100 transition-all">
+                            <span data-i18n="selectWholeDeptBtn">تحديد القسم بالكامل</span>
+                        </button>
+                    </div>
+                    <select id="task-dept-select" onchange="renderTaskEmployeeCheckboxes()" required
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none text-sm font-semibold"></select>
+                </div>
+
+                <!-- Multi-Employee Checkbox List -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-xs font-bold text-slate-700 dark:text-slate-300" data-i18n="selectEmployeesLabel">اختر الموظفين (واحد أو أكثر)</label>
+                        <span id="selected-emp-count" class="text-[11px] font-extrabold text-taawon">0 محدد</span>
+                    </div>
+                    <input type="text" id="task-emp-search" oninput="renderTaskEmployeeCheckboxes()"
+                        class="w-full px-3 py-2 mb-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs outline-none"
+                        data-i18n-placeholder="filterEmpPlaceholder" placeholder="ابحث بالاسم أو الرقم لتحديد سريع...">
+                    <div id="task-emp-checkboxes" class="max-h-44 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-2xl p-2 space-y-1 bg-slate-50/50 dark:bg-slate-800/40"></div>
+                </div>
+
+                <!-- Priority Levels -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5" data-i18n="priorityLabel">درجة الأهمية</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="task-priority" value="normal" checked class="peer hidden">
+                            <div class="text-center py-2.5 px-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold peer-checked:bg-emerald-50 peer-checked:dark:bg-emerald-950/60 peer-checked:border-taawon peer-checked:text-taawon-dark peer-checked:dark:text-emerald-400 transition-all">
+                                🟢 <span data-i18n="prio_normal">عادي</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="task-priority" value="important" class="peer hidden">
+                            <div class="text-center py-2.5 px-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold peer-checked:bg-amber-50 peer-checked:dark:bg-amber-950/60 peer-checked:border-amber-500 peer-checked:text-amber-700 peer-checked:dark:text-amber-400 transition-all">
+                                🟡 <span data-i18n="prio_important">مهم</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="task-priority" value="urgent" class="peer hidden">
+                            <div class="text-center py-2.5 px-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold peer-checked:bg-red-50 peer-checked:dark:bg-red-950/60 peer-checked:border-red-500 peer-checked:text-red-700 peer-checked:dark:text-red-400 transition-all">
+                                🔴 <span data-i18n="prio_urgent">عاجل جداً</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Single Creation Comment -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5" data-i18n="taskCommentLabel">تعليق / وصف المهمة</label>
+                    <textarea id="task-comment-input" required rows="2"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:border-taawon outline-none text-sm"
+                        data-i18n-placeholder="taskCommentPlaceholder" placeholder="اكتب تفاصيل المهمة المطلوبة..."></textarea>
+                </div>
+
+                <!-- Deadline + Quick Buttons -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-xs font-bold text-slate-700 dark:text-slate-300" data-i18n="deadlineLabel">وقت الانتهاء المطلوب</label>
+                        <div class="flex gap-1">
+                            <button type="button" onclick="addDeadlineMinutes(30)" class="text-[10px] font-bold bg-slate-100 dark:bg-slate-800 hover:bg-taawon hover:text-white px-2 py-0.5 rounded-md transition-all">+30د</button>
+                            <button type="button" onclick="addDeadlineMinutes(60)" class="text-[10px] font-bold bg-slate-100 dark:bg-slate-800 hover:bg-taawon hover:text-white px-2 py-0.5 rounded-md transition-all">+1س</button>
+                            <button type="button" onclick="addDeadlineMinutes(120)" class="text-[10px] font-bold bg-slate-100 dark:bg-slate-800 hover:bg-taawon hover:text-white px-2 py-0.5 rounded-md transition-all">+2س</button>
+                            <button type="button" onclick="addDeadlineMinutes(240)" class="text-[10px] font-bold bg-slate-100 dark:bg-slate-800 hover:bg-taawon hover:text-white px-2 py-0.5 rounded-md transition-all">+4س</button>
+                        </div>
+                    </div>
+                    <input type="datetime-local" id="task-deadline-input" required
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:border-taawon outline-none text-sm font-semibold">
+                </div>
+
+                <!-- Optional Reference Photo -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5" data-i18n="refPhotoLabel">صورة توضيحية (اختيارية)</label>
+                    <input type="file" id="task-ref-photo" accept="image/*" capture="environment" onchange="previewImage(this, 'ref-photo-preview')"
+                        class="w-full text-xs file:me-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-taawon-light file:text-taawon-dark file:font-bold hover:file:bg-emerald-100 cursor-pointer">
+                    <img id="ref-photo-preview" class="hidden mt-3 w-full max-h-40 object-cover rounded-2xl border border-slate-200 dark:border-slate-700">
+                </div>
+
+                <button type="submit" id="btn-submit-task"
+                    class="w-full bg-taawon hover:bg-taawon-dark text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-taawon/20 transition-all active:scale-[0.98]">
+                    <span data-i18n="sendTaskBtn">إرسال المهمة</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: COMPLETE TASK (1 Required Photo) -->
+    <div id="complete-task-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-100 dark:border-slate-800">
+            <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="font-extrabold text-lg text-slate-900 dark:text-white" data-i18n="completeTaskTitle">إنهاء المهمة</h3>
+                <button onclick="closeModal('complete-task-modal')" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="complete-task-form" class="p-5 space-y-4">
+                <input type="hidden" id="complete-task-id">
+                <div class="bg-taawon-light dark:bg-emerald-950/60 text-taawon-dark dark:text-emerald-400 p-3 rounded-2xl text-xs font-semibold flex items-center gap-2">
+                    <i data-lucide="info" class="w-4 h-4 shrink-0"></i>
+                    <span data-i18n="instantCompleteNote">بمجرد رفع الصورة والضغط على إرسال، تُعتبر المهمة مكتملة فوراً.</span>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5" data-i18n="proofPhotoLabel">صورة الإنجاز (إجبارية - صورة واحدة)</label>
+                    <input type="file" id="complete-photo-input" accept="image/*" capture="environment" required onchange="previewImage(this, 'complete-photo-preview')"
+                        class="w-full text-xs file:me-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:bg-taawon file:text-white file:font-bold hover:file:bg-taawon-dark cursor-pointer">
+                    <img id="complete-photo-preview" class="hidden mt-3 w-full max-h-56 object-cover rounded-2xl border border-slate-200 dark:border-slate-700">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5" data-i18n="completionCommentLabel">تعليق الإغلاق (اختياري)</label>
+                    <textarea id="complete-comment-input" rows="2"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:border-taawon outline-none text-sm"
+                        data-i18n-placeholder="completionCommentPlaceholder" placeholder="مثال: تم التنفيذ بالكامل..."></textarea>
+                </div>
+                <button type="submit" id="btn-submit-complete"
+                    class="w-full bg-taawon hover:bg-taawon-dark text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-taawon/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                    <span data-i18n="submitCompleteBtn">إرسال وإنهاء المهمة</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: EMPLOYEE ADD/EDIT -->
+    <div id="employee-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-md shadow-2xl border border-slate-100 dark:border-slate-800">
+            <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 id="employee-modal-title" class="font-extrabold text-lg text-slate-900 dark:text-white" data-i18n="addEmployeeBtn">إضافة موظف</h3>
+                <button onclick="closeModal('employee-modal')" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="employee-form" class="p-5 space-y-3.5">
+                <input type="hidden" id="emp-doc-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="empIdLabel">الرقم الوظيفي</label>
+                        <input type="text" id="emp-id-input" required inputmode="numeric" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="roleLabel">الصلاحية</label>
+                        <select id="emp-role-input" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none text-sm font-semibold">
+                            <option value="employee" data-i18n="role_emp">موظف</option>
+                            <option value="supervisor" data-i18n="role_sup">مشرف</option>
+                            <option value="deputy" data-i18n="role_deputy">معاون مدير</option>
+                            <option value="gm" data-i18n="role_gm">مدير عام</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="empNameArLabel">الاسم بالعربية</label>
+                    <input type="text" id="emp-name-input" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="empNameEnLabel">الاسم بالإنكليزية</label>
+                    <input type="text" id="emp-name-en-input" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="positionLabel">المسمى الوظيفي</label>
+                    <input type="text" id="emp-position-input" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="deptLabel">القسم</label>
+                    <select id="emp-dept-input" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none text-sm font-semibold"></select>
+                </div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400" data-i18n="defaultPwdNote">كلمة المرور الافتراضية تلقائياً: [الرقم الوظيفي]$$</p>
+                <button type="submit" class="w-full bg-taawon hover:bg-taawon-dark text-white font-bold py-3 rounded-2xl shadow-lg shadow-taawon/20 transition-all">
+                    <span data-i18n="saveBtn">حفظ</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: DEPARTMENT ADD/EDIT -->
+    <div id="department-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-sm shadow-2xl border border-slate-100 dark:border-slate-800">
+            <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 id="dept-modal-title" class="font-extrabold text-lg text-slate-900 dark:text-white" data-i18n="addDeptBtn">إضافة قسم</h3>
+                <button onclick="closeModal('department-modal')" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="department-form" class="p-5 space-y-4">
+                <input type="hidden" id="dept-doc-id">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5" data-i18n="deptNameLabel">اسم القسم</label>
+                    <input type="text" id="dept-name-input" required class="w-full px-3.5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none text-sm font-bold">
+                </div>
+                <button type="submit" class="w-full bg-taawon hover:bg-taawon-dark text-white font-bold py-3 rounded-2xl shadow-lg shadow-taawon/20 transition-all">
+                    <span data-i18n="saveBtn">حفظ</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: NOTIFICATIONS -->
+    <div id="notifications-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl w-full max-w-md max-h-[85vh] flex flex-col shadow-2xl border border-slate-100 dark:border-slate-800">
+            <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="font-extrabold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="bell-ring" class="w-5 h-5 text-red-600"></i>
+                    <span data-i18n="notificationsTitle">الإشعارات والتنبيهات</span>
+                </h3>
+                <button onclick="closeModal('notifications-modal')" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div id="notifications-list" class="p-4 space-y-3 overflow-y-auto flex-1"></div>
+        </div>
+    </div>
+
+    <!-- MODAL: IMAGE LIGHTBOX -->
+    <div id="lightbox-modal" onclick="closeModal('lightbox-modal')" class="hidden fixed inset-0 z-[120] bg-black/90 flex items-center justify-center p-4 cursor-zoom-out">
+        <button onclick="closeModal('lightbox-modal')" class="absolute top-4 end-4 bg-white/15 hover:bg-white/25 text-white p-2 rounded-full">
+            <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+        <img id="lightbox-img" class="max-w-full max-h-[88vh] rounded-2xl shadow-2xl object-contain" onclick="event.stopPropagation()">
+    </div>
+
+    <!-- Firebase SDK & App Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ---- EXACT 45 EMPLOYEES FROM ERBIL BRANCH EXCEL ----
+        const INITIAL_EMPLOYEES = [
+            { empId: "14869", name: "مصطفى هلال اسماعيل", nameEn: "Mustafa Hilal Ismail", position: "Branch Manager-Hypermarket", role: "gm", department: "الإدارة" },
+            { empId: "15340", name: "فاروق عبد الرزاق شاويش", nameEn: "Faruq Abdulrazaq shawish", position: "Branch Manager-Hypermarket", role: "deputy", department: "الإدارة" },
+            { empId: "15228", name: "احمد محمد حمزه", nameEn: "Ahmed Mohamed Hamza", position: "E-commerce Warehouse Manager", role: "supervisor", department: "التجارة الإلكترونية والمخزن" },
+            { empId: "15238", name: "علي سرمد عطا", nameEn: "Ali Sarmad Atta", position: "E-commerce Warehouse Manager", role: "supervisor", department: "التجارة الإلكترونية والمخزن" },
+            { empId: "15107", name: "اميرة عناد احمد", nameEn: "Amira Enad Ahmed", position: "Operations Auditor & QC Officer", role: "supervisor", department: "الجودة والتدقيق" },
+            { empId: "12112", name: "حسن احمد عبدالحسن", nameEn: "Hassan Ahmed Abdel Hassan", position: "Senior Supervisor FF", role: "supervisor", department: "الأغذية الطازجة" },
+            { empId: "15110", name: "محمد علاء منصور", nameEn: "Mohamed Alaa Mansour", position: "Senior Supervisor FMCG", role: "supervisor", department: "المبيعات والرفوف" },
+            { empId: "15217", name: "ضامن خالد ضامن", nameEn: "Damin Khalid Damin", position: "Senior Receiving Supervisor", role: "supervisor", department: "الاستلام والمخزن" },
+            { empId: "15181", name: "ابراهيم علي خضير", nameEn: "Ibrahim Ali Khudair", position: "Stocker FMCG", role: "employee", department: "المبيعات والرفوف" },
+            { empId: "15089", name: "ايوب علي كريم", nameEn: "Ayoub Ali Karim", position: "Stocker FMCG", role: "employee", department: "المبيعات والرفوف" },
+            { empId: "15082", name: "حذيفة احمد يونس", nameEn: "Hudhayfah Ahmad Yunus", position: "Stocker FMCG", role: "employee", department: "المبيعات والرفوف" },
+            { empId: "15083", name: "خالد عبدالكريم محي الدين", nameEn: "Khaled Abdelkarim Mohieddin", position: "Stocker FMCG", role: "employee", department: "المبيعات والرفوف" },
+            { empId: "15086", name: "رزكار نوري إبراهيم", nameEn: "Rizgar Nouri Ibrahim", position: "Stocker FMCG", role: "employee", department: "المبيعات والرفوف" },
+            { empId: "15081", name: "عبد الله محمد عبد الله", nameEn: "Abdullah Mohammed Abdullah", position: "Stocker FMCG", role: "employee", department: "المبيعات والرفوف" },
+            { empId: "15182", name: "علي محمد حميد", nameEn: "Ali Mohammed Hamid", position: "Stocker FMCG", role: "employee", department: "المبيعات والرفوف" },
+            { empId: "15090", name: "محمد ظافر إبراهيم", nameEn: "Mohamed Zafir Ibrahim", position: "Stocker FMCG", role: "employee", department: "المبيعات والرفوف" },
+            { empId: "15084", name: "هيمن شاكر صديق", nameEn: "Haiman Shaker Sadiq", position: "Stocker FMCG", role: "employee", department: "المبيعات والرفوف" },
+            { empId: "15098", name: "تيشكو نقيب بابا علي", nameEn: "Tishko Naqib Baba Ali", position: "Cashier", role: "employee", department: "الكاشير" },
+            { empId: "15179", name: "جهاد طارق سعيد", nameEn: "Jihad Tariq Saed", position: "Cashier", role: "employee", department: "الكاشير" },
+            { empId: "15099", name: "دانا زانا صديق", nameEn: "Dana Zana Sadiq", position: "Cashier", role: "employee", department: "الكاشير" },
+            { empId: "15104", name: "رنا احمد صبحي", nameEn: "Rana Ahmed Sobhi", position: "Cashier", role: "employee", department: "الكاشير" },
+            { empId: "15180", name: "فاضل احمد فاضل", nameEn: "Fadil Ahmed Fadil", position: "Cashier", role: "employee", department: "الكاشير" },
+            { empId: "15103", name: "مزده حمد فقي حسن", nameEn: "Mazdah Hamad Faqi Hassan", position: "Cashier", role: "employee", department: "الكاشير" },
+            { empId: "15102", name: "مصطفى محمد مامه ر", nameEn: "Mustafa Mohamed Mamer", position: "Cashier", role: "employee", department: "الكاشير" },
+            { empId: "15101", name: "منصور مسعود رشيد", nameEn: "Mansour Masoud Rashid", position: "Cashier", role: "employee", department: "الكاشير" },
+            { empId: "15100", name: "هونه ر جليل عمر", nameEn: "Honor Jalil Omar", position: "Cashier", role: "employee", department: "الكاشير" },
+            { empId: "15231", name: "حارث سعيد حسين", nameEn: "Harith Saeed Hussein", position: "Order Pickers", role: "employee", department: "التجارة الإلكترونية والمخزن" },
+            { empId: "15254", name: "حيدر قيصر حبتر", nameEn: "Haider Qaisar Habtar", position: "Order Pickers", role: "employee", department: "التجارة الإلكترونية والمخزن" },
+            { empId: "15233", name: "خالد جمال كمال", nameEn: "Khaled Gamal Kamal", position: "Order Pickers", role: "employee", department: "التجارة الإلكترونية والمخزن" },
+            { empId: "15232", name: "زكريا خالد طاهر", nameEn: "Zakaria Khaled Taher", position: "Order Pickers", role: "employee", department: "التجارة الإلكترونية والمخزن" },
+            { empId: "15230", name: "عبدالصبور سالار كريم", nameEn: "Abdul Saboor Salar Karim", position: "Order Pickers", role: "employee", department: "التجارة الإلكترونية والمخزن" },
+            { empId: "15229", name: "عبدالله حذيفه عبدالله", nameEn: "Abdullah Hudhayfah Abdullah", position: "Order Pickers", role: "employee", department: "التجارة الإلكترونية والمخزن" },
+            { empId: "15237", name: "محمد خالد رسول", nameEn: "Mohammed Khaled Rasoul", position: "Order Pickers", role: "employee", department: "التجارة الإلكترونية والمخزن" },
+            { empId: "15091", name: "أيفان سلام جوهر", nameEn: "Ivan Salam Jawhar", position: "Fish Monger", role: "employee", department: "الأغذية الطازجة" },
+            { empId: "15234", name: "به نا عبد القهار عبدالله", nameEn: "By Abdul-Qahar Abdullah", position: "Deli Associate", role: "employee", department: "الأغذية الطازجة" },
+            { empId: "15094", name: "ريان لطيف عزيز", nameEn: "Ryan Latif Aziz", position: "Deli Associate", role: "employee", department: "الأغذية الطازجة" },
+            { empId: "15219", name: "عبد الخالق دلشاد اسماعيل", nameEn: "Abdul Khaliq Dilshad Ismail", position: "Deli Associate", role: "employee", department: "الأغذية الطازجة" },
+            { empId: "15218", name: "عبدالعظيم حاتم احمد", nameEn: "Abdelazim Hatem Ahmed", position: "Deli Associate", role: "employee", department: "الأغذية الطازجة" },
+            { empId: "15259", name: "احمد محمد نوري", nameEn: "Ahmed Mohamed Nouri", position: "CCTV Support", role: "employee", department: "الأمن والمراقبة" },
+            { empId: "15097", name: "سرود سركوت حسين", nameEn: "Saroud Sarkout Hussein", position: "CCTV Support", role: "employee", department: "الأمن والمراقبة" },
+            { empId: "15096", name: "لقمان جوا مير شيرزاد", nameEn: "Luqman Jawa Mir", position: "CCTV Support", role: "employee", department: "الأمن والمراقبة" },
+            { empId: "15079", name: "عبد الله اياد ثابت", nameEn: "Abdullah Iyad Thabet", position: "Receiving Coordinator", role: "employee", department: "الاستلام والمخزن" },
+            { empId: "15078", name: "كوفند سفين نجم", nameEn: "Konstantin Svin Najm", position: "Receiving Coordinator", role: "employee", department: "الاستلام والمخزن" },
+            { empId: "15080", name: "محمد شوان حسين", nameEn: "Mohammed Shwan Hussein", position: "Receiving Coordinator", role: "employee", department: "الاستلام والمخزن" },
+            { empId: "15108", name: "هوشيار مجيد علي", nameEn: "Hoshyar Majeed Ali", position: "AC Technician", role: "employee", department: "الصيانة" }
+        ];
+
+        const INITIAL_DEPARTMENTS = [...new Set(INITIAL_EMPLOYEES.map(e => e.department))];
+
+        // ---- Translations (AR, KU, EN) ----
+        const i18n = {
+            ar: {
+                appTitle: "التعاون",
+                loginSubtitle: "نظام تنسيق وإدارة المهام - فرع أربيل",
+                empIdLabel: "الرقم الوظيفي",
+                passwordLabel: "كلمة المرور",
+                empNameLabel: "الاسم",
+                empNameArLabel: "الاسم بالعربية",
+                empNameEnLabel: "الاسم بالإنكليزية",
+                positionLabel: "المسمى الوظيفي",
+                roleLabel: "الصلاحية",
+                deptLabel: "القسم",
+                actionsLabel: "إجراءات",
+                loginBtn: "دخول للنظام",
+                loginHelpLink: "مساعدة في تسجيل الدخول؟",
+                loginHelpTitle: "تعليمات الدخول",
+                loginHelpText: "كلمة المرور الخاصة بكل موظف هي الرقم الوظيفي متبوعاً بعلامتي الدولار ($$). مثال: إذا كان رقمك الوظيفي 14869 فإن كلمة المرور هي 14869$$.",
+                closeBtn: "حسناً",
+                role_gm: "مدير عام",
+                role_deputy: "معاون مدير",
+                role_sup: "مشرف",
+                role_emp: "موظف",
+                tabTasks: "المهام",
+                tabAnalytics: "الإحصائيات",
+                tabEmployees: "الموظفين",
+                tabDepartments: "الأقسام",
+                statTotal: "إجمالي المهام",
+                status_active: "قيد التنفيذ",
+                status_overdue: "متأخرة",
+                status_completed: "مكتملة",
+                searchPlaceholder: "بحث باسم الموظف (عربي/إنكليزي) أو الرقم الوظيفي...",
+                viewCards: "بطاقات",
+                viewKanban: "أعمدة",
+                allDepts: "كل الأقسام",
+                allSupervisors: "كل المشرفين",
+                dateAll: "كل التواريخ",
+                dateToday: "اليوم",
+                dateYesterday: "أمس",
+                dateWeek: "هذا الأسبوع",
+                newTaskBtn: "إضافة مهمة جديدة",
+                selectWholeDeptBtn: "تحديد القسم بالكامل",
+                selectEmployeesLabel: "اختر الموظفين (واحد أو أكثر)",
+                filterEmpPlaceholder: "ابحث بالاسم أو الرقم لتحديد سريع...",
+                priorityLabel: "درجة الأهمية",
+                prio_normal: "عادي",
+                prio_important: "مهم",
+                prio_urgent: "عاجل جداً",
+                taskCommentLabel: "تعليق / وصف المهمة",
+                taskCommentPlaceholder: "اكتب تفاصيل المهمة المطلوبة...",
+                deadlineLabel: "وقت الانتهاء المطلوب",
+                refPhotoLabel: "صورة توضيحية (اختيارية)",
+                sendTaskBtn: "إرسال المهمة",
+                completeTaskTitle: "إنهاء المهمة",
+                instantCompleteNote: "بمجرد رفع الصورة والضغط على إرسال، تُعتبر المهمة مكتملة فوراً.",
+                proofPhotoLabel: "صورة الإنجاز (إجبارية - صورة واحدة)",
+                completionCommentLabel: "تعليق الإغلاق (اختياري)",
+                completionCommentPlaceholder: "مثال: تم التنفيذ بالكامل...",
+                submitCompleteBtn: "إرسال وإنهاء المهمة",
+                deptChartTitle: "مقارنة أداء الأقسام (مكتملة vs متأخرة)",
+                empSpeedChartTitle: "سرعة الإنجاز (متوسط الدقائق) وعدد المهام",
+                employeesSubtitle: "45 موظفاً - إضافة وتعديل وحذف الموظفين والأرقام الوظيفية",
+                addEmployeeBtn: "إضافة موظف",
+                editEmployeeBtn: "تعديل موظف",
+                defaultPwdNote: "كلمة المرور الافتراضية تلقائياً: [الرقم الوظيفي]$$",
+                departmentsSubtitle: "إضافة وتعديل وحذف أقسام فرع أربيل",
+                addDeptBtn: "إضافة قسم",
+                editDeptBtn: "تعديل قسم",
+                deptNameLabel: "اسم القسم",
+                saveBtn: "حفظ",
+                notificationsTitle: "الإشعارات والتنبيهات",
+                noNotifications: "لا توجد تنبيهات حالياً",
+                markRead: "تمت القراءة",
+                noTasks: "لا توجد مهام مطابقة حالياً",
+                assignedBy: "بواسطة",
+                timeLeft: "متبقي",
+                timeUp: "انتهى الوقت",
+                completeBtn: "إنهاء وإرسال الصورة",
+                refPhoto: "صورة المشرف",
+                proofPhoto: "صورة الإنجاز",
+                invalidLogin: "الرقم الوظيفي أو كلمة المرور غير صحيحة",
+                selectOneEmpError: "يرجى تحديد موظف واحد على الأقل",
+                taskCreated: "تم إرسال المهمة بنجاح",
+                taskCompleted: "تم إنهاء المهمة بنجاح",
+                savedSuccess: "تم الحفظ بنجاح",
+                deletedSuccess: "تم الحذف بنجاح",
+                overdueAlertTitle: "تنبيه: مهمة متأخرة!",
+                overdueAlertBody: "انتهى وقت المهمة للموظف",
+                newTaskAlertTitle: "مهمة جديدة!",
+                completedAlertTitle: "تم إكمال مهمة!",
+                empIdExists: "الرقم الوظيفي مسجل مسبقاً",
+                selectedCountSuffix: "محدد",
+                colActive: "جديدة / قيد التنفيذ",
+                colOverdue: "متأخرة",
+                colCompleted: "مكتملة",
+                avgMinutesLabel: "متوسط الدقائق",
+                completedCountLabel: "المهام المكتملة",
+                overdueCountLabel: "المهام المتأخرة"
+            },
+            ku: {
+                appTitle: "التعاون",
+                loginSubtitle: "سیستەمی ڕێکخستنی ئەرکەکان - لقی هەولێر",
+                empIdLabel: "ژمارەی فەرمانبەری",
+                passwordLabel: "وشەی نهێنی",
+                empNameLabel: "ناو",
+                empNameArLabel: "ناو بە عەرەبی",
+                empNameEnLabel: "ناو بە ئینگلیزی",
+                positionLabel: "پۆست",
+                roleLabel: "دەسەڵات",
+                deptLabel: "بەش",
+                actionsLabel: "کردارەکان",
+                loginBtn: "چوونەژوورەوە",
+                loginHelpLink: "یارمەتی بۆ چوونەژوورەوە؟",
+                loginHelpTitle: "ڕێنمایی چوونەژوورەوە",
+                loginHelpText: "وشەی نهێنی هەر فەرمانبەرێک بریتییە لە ژمارەی فەرمانبەرییەکەی + ($$). نموونە: بۆ 14869 وشەی نهێنی 14869$$ یە.",
+                closeBtn: "باشە",
+                role_gm: "بەڕێوەبەری گشتی",
+                role_deputy: "جێگری بەڕێوەبەر",
+                role_sup: "سەرپەرشتیار",
+                role_emp: "فەرمانبەر",
+                tabTasks: "ئەرکەکان",
+                tabAnalytics: "ئامارەکان",
+                tabEmployees: "فەرمانبەران",
+                tabDepartments: "بەشەکان",
+                statTotal: "کۆی ئەرکەکان",
+                status_active: "لە جێبەجێکردندایە",
+                status_overdue: "دواکەوتوو",
+                status_completed: "تەواوبوو",
+                searchPlaceholder: "گەڕان بە ناو یان ژمارەی فەرمانبەری...",
+                viewCards: "کارت",
+                viewKanban: "ستوون",
+                allDepts: "هەموو بەشەکان",
+                allSupervisors: "هەموو سەرپەرشتیاران",
+                dateAll: "هەموو بەروارەکان",
+                dateToday: "ئەمڕۆ",
+                dateYesterday: "دوێنێ",
+                dateWeek: "ئەم هەفتەیە",
+                newTaskBtn: "ئەرکی نوێ",
+                selectWholeDeptBtn: "دیاریکردنی هەموو بەشەکە",
+                selectEmployeesLabel: "فەرمانبەرەکان هەڵبژێرە",
+                filterEmpPlaceholder: "گەڕانی خێرا...",
+                priorityLabel: "ئاستی گرنگی",
+                prio_normal: "ئاسایی",
+                prio_important: "گرنگ",
+                prio_urgent: "زۆر بەپەلە",
+                taskCommentLabel: "تێبینی / وەسفی ئەرک",
+                taskCommentPlaceholder: "وردەکاری ئەرک بنووسە...",
+                deadlineLabel: "کاتی تەواوکردن",
+                refPhotoLabel: "وێنەی ڕوونکردنەوە (ئارەزوومەندانە)",
+                sendTaskBtn: "ناردنی ئەرک",
+                completeTaskTitle: "تەواوکردنی ئەرک",
+                instantCompleteNote: "لەگەڵ ناردنی وێنەکەدا، ئەرکەکە دەستبەجێ بە تەواوبوو دادەنرێت.",
+                proofPhotoLabel: "وێنەی جێبەجێکردن (پێویستە - یەک وێنە)",
+                completionCommentLabel: "تێبینی کۆتایی (ئارەزوومەندانە)",
+                completionCommentPlaceholder: "نموونە: بە تەواوی جێبەجێکرا...",
+                submitCompleteBtn: "ناردن و تەواوکردن",
+                deptChartTitle: "بەراوردی بەشەکان (تەواوبوو vs دواکەوتوو)",
+                empSpeedChartTitle: "خێرایی تەواوکردن (خولەک) و ژمارەی ئەرک",
+                employeesSubtitle: "زیادکردن و دەستکاریکردنی فەرمانبەران",
+                addEmployeeBtn: "زیادکردنی فەرمانبەر",
+                editEmployeeBtn: "دەستکاری فەرمانبەر",
+                defaultPwdNote: "وشەی نهێنی سەرەتایی: [ژمارە]$$",
+                departmentsSubtitle: "بەڕێوەبردنی بەشەکانی لقی هەولێر",
+                addDeptBtn: "زیادکردنی بەش",
+                editDeptBtn: "دەستکاری بەش",
+                deptNameLabel: "ناوی بەش",
+                saveBtn: "پاشەکەوتکردن",
+                notificationsTitle: "ئاگادارکردنەوەکان",
+                noNotifications: "هیچ ئاگادارکردنەوەیەک نییە",
+                markRead: "خوێندرایەوە",
+                noTasks: "هیچ ئەرکێک نییە",
+                assignedBy: "لەلایەن",
+                timeLeft: "ماوە",
+                timeUp: "کات تەواوبوو",
+                completeBtn: "تەواوکردن و ناردنی وێنە",
+                refPhoto: "وێنەی سەرپەرشتیار",
+                proofPhoto: "وێنەی تەواوکردن",
+                invalidLogin: "ژمارەی فەرمانبەری یان وشەی نهێنی هەڵەیە",
+                selectOneEmpError: "تکایە لانیکەم فەرمانبەرێک هەڵبژێرە",
+                taskCreated: "ئەرکەکە بە سەرکەوتوویی نێردرا",
+                taskCompleted: "ئەرکەکە تەواو بوو",
+                savedSuccess: "پاشەکەوت کرا",
+                deletedSuccess: "سڕایەوە",
+                overdueAlertTitle: "ئاگاداری: ئەرکێک دواکەوت!",
+                overdueAlertBody: "کاتی ئەرک تەواو بوو بۆ فەرمانبەر",
+                newTaskAlertTitle: "ئەرکی نوێ!",
+                completedAlertTitle: "ئەرک تەواوبوو!",
+                empIdExists: "ئەم ژمارەیە پێشتر تۆمارکراوە",
+                selectedCountSuffix: "دیاریکراوە",
+                colActive: "نوێ / لە جێبەجێکردن",
+                colOverdue: "دواکەوتوو",
+                colCompleted: "تەواوبوو",
+                avgMinutesLabel: "تێکڕای خولەک",
+                completedCountLabel: "ئەرکە تەواوبووەکان",
+                overdueCountLabel: "ئەرکە دواکەوتووەکان"
+            },
+            en: {
+                appTitle: "Al-Taawon",
+                loginSubtitle: "Task Coordination System - Erbil Branch",
+                empIdLabel: "Employee ID",
+                passwordLabel: "Password",
+                empNameLabel: "Name",
+                empNameArLabel: "Arabic Name",
+                empNameEnLabel: "English Name",
+                positionLabel: "Position",
+                roleLabel: "Role",
+                deptLabel: "Department",
+                actionsLabel: "Actions",
+                loginBtn: "Sign In",
+                loginHelpLink: "Need login help?",
+                loginHelpTitle: "Login Instructions",
+                loginHelpText: "Every employee's password is their Employee ID followed by two dollar signs ($$). Example: ID 14869 has password 14869$$.",
+                closeBtn: "Got it",
+                role_gm: "General Manager",
+                role_deputy: "Deputy Manager",
+                role_sup: "Supervisor",
+                role_emp: "Employee",
+                tabTasks: "Tasks",
+                tabAnalytics: "Analytics",
+                tabEmployees: "Employees",
+                tabDepartments: "Departments",
+                statTotal: "Total Tasks",
+                status_active: "In Progress",
+                status_overdue: "Overdue",
+                status_completed: "Completed",
+                searchPlaceholder: "Search by name (AR/EN) or Employee ID...",
+                viewCards: "Cards",
+                viewKanban: "Kanban",
+                allDepts: "All Departments",
+                allSupervisors: "All Supervisors",
+                dateAll: "All Dates",
+                dateToday: "Today",
+                dateYesterday: "Yesterday",
+                dateWeek: "This Week",
+                newTaskBtn: "New Task",
+                selectWholeDeptBtn: "Select Entire Dept",
+                selectEmployeesLabel: "Select Employees (1 or more)",
+                filterEmpPlaceholder: "Quick search name or ID...",
+                priorityLabel: "Priority Level",
+                prio_normal: "Normal",
+                prio_important: "Important",
+                prio_urgent: "Urgent",
+                taskCommentLabel: "Task Comment / Description",
+                taskCommentPlaceholder: "Enter task instructions...",
+                deadlineLabel: "Deadline Date & Time",
+                refPhotoLabel: "Reference Photo (Optional)",
+                sendTaskBtn: "Assign Task",
+                completeTaskTitle: "Complete Task",
+                instantCompleteNote: "Once the photo is uploaded, the task is immediately marked Completed.",
+                proofPhotoLabel: "Proof Photo (Required - 1 Photo)",
+                completionCommentLabel: "Completion Comment (Optional)",
+                completionCommentPlaceholder: "e.g. Done as requested...",
+                submitCompleteBtn: "Submit & Complete",
+                deptChartTitle: "Department Performance (Completed vs Overdue)",
+                empSpeedChartTitle: "Completion Speed (Avg Minutes) & Volume",
+                employeesSubtitle: "45 Employees - Manage staff and IDs",
+                addEmployeeBtn: "Add Employee",
+                editEmployeeBtn: "Edit Employee",
+                defaultPwdNote: "Default password automatically: [ID]$$",
+                departmentsSubtitle: "Manage Erbil branch departments",
+                addDeptBtn: "Add Department",
+                editDeptBtn: "Edit Department",
+                deptNameLabel: "Department Name",
+                saveBtn: "Save",
+                notificationsTitle: "Notifications & Alerts",
+                noNotifications: "No notifications yet",
+                markRead: "Mark Read",
+                noTasks: "No matching tasks found",
+                assignedBy: "By",
+                timeLeft: "Left",
+                timeUp: "Time Up",
+                completeBtn: "Complete & Upload Photo",
+                refPhoto: "Supervisor Photo",
+                proofPhoto: "Proof Photo",
+                invalidLogin: "Invalid Employee ID or Password",
+                selectOneEmpError: "Please select at least one employee",
+                taskCreated: "Task assigned successfully",
+                taskCompleted: "Task marked as completed",
+                savedSuccess: "Saved successfully",
+                deletedSuccess: "Deleted successfully",
+                overdueAlertTitle: "Alert: Task Overdue!",
+                overdueAlertBody: "Deadline passed for employee",
+                newTaskAlertTitle: "New Task!",
+                completedAlertTitle: "Task Completed!",
+                empIdExists: "Employee ID already exists",
+                selectedCountSuffix: "selected",
+                colActive: "New / In Progress",
+                colOverdue: "Overdue",
+                colCompleted: "Completed",
+                avgMinutesLabel: "Avg Minutes",
+                completedCountLabel: "Completed",
+                overdueCountLabel: "Overdue"
+            }
+        };
+
+        // ---- State ----
+        let currentLang = 'ar';
+        let currentUser = null;
+        let currentTab = 'tasks';
+        let viewMode = 'cards'; // 'cards' | 'kanban'
+        let db = null;
+        let auth = null;
+        let appId = typeof __app_id !== 'undefined' ? __app_id : 'al-taawon-erbil';
+
+        let employees = [...INITIAL_EMPLOYEES];
+        let departments = INITIAL_DEPARTMENTS.map((name, i) => ({ id: `dept-${i}`, name }));
+        let tasks = [];
+        let notifications = [];
+        let selectedEmpIdsForTask = new Set();
+        const alertedTaskIds = new Set();
+        const knownTaskIds = new Set();
+        let initialTasksLoaded = false;
+
+        let deptChartInstance = null;
+        let empSpeedChartInstance = null;
+
+        // ---- Helpers ----
+        const t = (key) => i18n[currentLang]?.[key] || i18n.ar[key] || key;
+        const canManageUsersAndDepts = (user) => {
+            if (!user) return false;
+            return ['gm', 'manager', 'deputy'].includes(user.role) || ['14869', '15340'].includes(String(user.empId));
+        };
+        const isManager = (role) => role === 'gm' || role === 'manager' || role === 'deputy';
+        const isSupervisorOrAbove = (role) => isManager(role) || role === 'supervisor';
+        const roleLabel = (role) => t(`role_${role === 'supervisor' ? 'sup' : role === 'employee' ? 'emp' : role === 'manager' ? 'gm' : role}`);
+        const displayEmpName = (emp) => currentLang === 'en' ? (emp.nameEn || emp.name) : emp.name;
+
+        const NO_PERM_ERROR_MSG = 'خطأ: هذه الصلاحية محصورة بالمدير العام ومعاون المدير فقط';
+            html.classList.toggle('dark');
+            if (currentTab === 'analytics') renderAnalytics();
+            lucide.createIcons();
+        };
+
+        window.togglePasswordVisibility = () => {
+            const input = document.getElementById('login-password');
+            const icon = document.getElementById('pwd-eye-icon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                icon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        };
+
+        window.setLanguage = function(lang) {
+            currentLang = lang;
+            document.documentElement.lang = lang;
+            document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+            const sel = document.getElementById('header-lang-select');
+            if (sel) sel.value = lang;
+
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                const active = btn.dataset.lang === lang;
+                btn.className = `lang-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${active ? 'bg-taawon text-white shadow' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'}`;
+            });
+
+            document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n));
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => el.placeholder = t(el.dataset.i18nPlaceholder));
+
+            if (currentUser) {
+                document.getElementById('header-user-name').textContent = displayEmpName(currentUser);
+                document.getElementById('header-user-role').textContent = roleLabel(currentUser.role);
+                renderAll();
+            }
+            lucide.createIcons();
+        };
+
+        function playChimeAndVibrate(type = 'info') {
+            if (navigator.vibrate) {
+                navigator.vibrate(type === 'alert' ? [200, 100, 200] : [180, 80, 180]);
+            }
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type === 'alert' ? 'triangle' : 'sine';
+                osc.frequency.setValueAtTime(type === 'alert' ? 520 : 660, ctx.currentTime);
+                if (type !== 'alert') osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.15);
+                gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.35);
+            } catch (e) {}
+        }
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-taawon text-white',
+                error: 'bg-red-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
+            };
+            const el = document.createElement('div');
+            el.className = `toast-enter pointer-events-auto ${colors[type] || colors.success} px-4 py-3 rounded-2xl shadow-xl text-sm font-bold flex items-center gap-2`;
+            el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-triangle' : 'bell'}" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
+            container.appendChild(el);
+            lucide.createIcons();
+            setTimeout(() => el.remove(), 4000);
+        }
+
+        function compressImage(file, maxWidth = 800, quality = 0.7) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        let w = img.width, h = img.height;
+                        if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+                        canvas.width = w; canvas.height = h;
+                        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        window.previewImage = function(input, previewId) {
+            const img = document.getElementById(previewId);
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => { img.src = e.target.result; img.classList.remove('hidden'); };
+                reader.readAsDataURL(input.files[0]);
+            }
+        };
+
+        window.openModal = (id) => document.getElementById(id).classList.remove('hidden');
+        window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
+        window.openLightbox = (src) => {
+            document.getElementById('lightbox-img').src = src;
+            openModal('lightbox-modal');
+        };
+
+        // ---- Firebase Init & Auto-Seed 45 Employees ----
+        async function initFirebase() {
+            try {
+                if (typeof __firebase_config === 'undefined') return;
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                const empCol = collection(db, 'artifacts', appId, 'public', 'data', 'employees');
+                const deptCol = collection(db, 'artifacts', appId, 'public', 'data', 'departments');
+                const taskCol = collection(db, 'artifacts', appId, 'public', 'data', 'tasks');
+                const notifCol = collection(db, 'artifacts', appId, 'public', 'data', 'notifications');
+
+                onSnapshot(deptCol, (snap) => {
+                    if (snap.empty) {
+                        INITIAL_DEPARTMENTS.forEach(name => addDoc(deptCol, { name }));
+                    } else {
+                        departments = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    }
+                    populateFilterDropdowns();
+                    if (currentUser) renderAll();
+                }, console.error);
+
+                onSnapshot(empCol, (snap) => {
+                    if (snap.empty) {
+                        INITIAL_EMPLOYEES.forEach(emp => setDoc(doc(empCol, emp.empId), emp));
+                    } else {
+                        employees = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    }
+                    populateFilterDropdowns();
+                    if (currentUser) renderAll();
+                }, console.error);
+
+                onSnapshot(taskCol, (snap) => {
+                    const updated = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    if (initialTasksLoaded && currentUser) {
+                        updated.forEach(tk => {
+                            if (!knownTaskIds.has(tk.id)) {
+                                if (tk.assignedToId === currentUser.empId) {
+                                    playChimeAndVibrate('info');
+                                    showToast(`${t('newTaskAlertTitle')} ${tk.comment}`, 'info');
+                                }
+                            }
+                        });
+                    }
+                    updated.forEach(tk => knownTaskIds.add(tk.id));
+                    initialTasksLoaded = true;
+                    tasks = updated;
+                    if (currentUser) renderAll();
+                }, console.error);
+
+                onSnapshot(notifCol, (snap) => {
+                    notifications = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+                        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+                    if (currentUser) renderNotifications();
+                }, console.error);
+            } catch (err) {
+                console.error("Firebase init fallback to local state:", err);
+            }
+        }
+
+        // ---- Login (Employee ID + [ID]$$ Password Rule) ----
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const empId = document.getElementById('login-emp-id').value.trim();
+            const password = document.getElementById('login-password').value;
+
+            const found = employees.find(emp => emp.empId === empId);
+            if (!found || password !== `${empId}$$`) {
+                playChimeAndVibrate('alert');
+                showToast(t('invalidLogin'), 'error');
+                return;
+            }
+
+            currentUser = found;
+            document.getElementById('login-view').classList.add('hidden');
+            document.getElementById('app-view').classList.remove('hidden');
+            document.getElementById('app-view').classList.add('flex');
+            document.getElementById('header-user-name').textContent = displayEmpName(currentUser);
+            document.getElementById('header-user-role').textContent = roleLabel(currentUser.role);
+
+            document.querySelectorAll('.manager-only').forEach(el => {
+                el.classList.toggle('hidden', !isManager(currentUser.role));
+            });
+
+            const btnNewTask = document.getElementById('btn-new-task');
+            if (isSupervisorOrAbove(currentUser.role)) {
+                btnNewTask.classList.remove('hidden');
+                btnNewTask.classList.add('flex');
+            } else {
+                btnNewTask.classList.add('hidden');
+                btnNewTask.classList.remove('flex');
+            }
+
+            populateFilterDropdowns();
+            setViewMode(viewMode);
+            switchTab('tasks');
+        });
+
+        window.logout = () => {
+            currentUser = null;
+            document.getElementById('app-view').classList.add('hidden');
+            document.getElementById('login-view').classList.remove('hidden');
+            document.getElementById('login-emp-id').value = '';
+            document.getElementById('login-password').value = '';
+        };
+
+        // ---- Navigation & View Mode ----
+        window.switchTab = (tab) => {
+            if ((tab === 'employees' || tab === 'departments' || tab === 'analytics') && !canManageUsersAndDepts(currentUser)) {
+                playChimeAndVibrate('alert');
+                showToast(NO_PERM_ERROR_MSG, 'error');
+                return;
+            }
+            currentTab = tab;
+            ['tasks', 'analytics', 'employees', 'departments'].forEach(id => {
+                document.getElementById(`tab-${id}`).classList.toggle('hidden', id !== tab);
+            });
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                const active = btn.dataset.tab === tab;
+                btn.className = `nav-tab relative ${btn.classList.contains('manager-only') && !isManager(currentUser?.role) ? 'hidden' : ''} px-4 py-2 rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${active ? 'bg-white dark:bg-slate-900 text-taawon shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'}`;
+            });
+            document.querySelectorAll('.mobile-nav-tab').forEach(btn => {
+                const active = btn.dataset.tab === tab;
+                btn.className = `mobile-nav-tab relative ${btn.classList.contains('manager-only') && !isManager(currentUser?.role) ? 'hidden' : ''} flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold transition-all ${active ? 'text-taawon' : 'text-slate-500 dark:text-slate-400'}`;
+            });
+            renderAll();
+        };
+
+        window.setViewMode = (mode) => {
+            viewMode = mode;
+            const cBtn = document.getElementById('view-btn-cards');
+            const kBtn = document.getElementById('view-btn-kanban');
+            const activeCls = 'px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-white dark:bg-slate-900 text-taawon shadow-sm transition-all';
+            const idleCls = 'px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition-all';
+            cBtn.className = mode === 'cards' ? activeCls : idleCls;
+            kBtn.className = mode === 'kanban' ? activeCls : idleCls;
+            renderTasks();
+        };
+
+        function populateFilterDropdowns() {
+            const deptSel = document.getElementById('filter-dept');
+            const curDept = deptSel.value || 'all';
+            deptSel.innerHTML = `<option value="all">${t('allDepts')}</option>` + departments.map(d => `<option value="${d.name}">${d.name}</option>`).join('');
+            deptSel.value = curDept;
+
+            const supSel = document.getElementById('filter-supervisor');
+            const curSup = supSel.value || 'all';
+            const sups = employees.filter(e => isSupervisorOrAbove(e.role));
+            supSel.innerHTML = `<option value="all">${t('allSupervisors')}</option>` + sups.map(s => `<option value="${s.empId}">${displayEmpName(s)}</option>`).join('');
+            supSel.value = curSup;
+        }
+
+        // ---- Task Logic & Sorting (Urgent ALWAYS first!) ----
+        function getTaskStatus(task) {
+            if (task.status === 'completed') return 'completed';
+            return Date.now() > new Date(task.deadline).getTime() ? 'overdue' : 'active';
+        }
+
+        function getVisibleTasks() {
+            if (!currentUser) return [];
+            let list = tasks;
+            if (isManager(currentUser.role)) {
+                list = tasks;
+            } else if (currentUser.role === 'supervisor') {
+                list = tasks.filter(tk => tk.assignedById === currentUser.empId || tk.department === currentUser.department);
+            } else {
+                list = tasks.filter(tk => tk.assignedToId === currentUser.empId);
+            }
+            return list;
+        }
+
+        function formatCountdown(deadlineIso) {
+            const diff = new Date(deadlineIso).getTime() - Date.now();
+            if (diff <= 0) return t('timeUp');
+            const hrs = Math.floor(diff / 3600000);
+            const mins = Math.floor((diff % 3600000) / 60000);
+            const secs = Math.floor((diff % 60000) / 1000);
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+        }
+
+        // Live Countdown & Overdue Alerts
+        setInterval(() => {
+            if (!currentUser) return;
+            document.querySelectorAll('[data-countdown-id]').forEach(el => {
+                const tk = tasks.find(x => x.id === el.dataset.countdownId);
+                if (!tk || tk.status === 'completed') return;
+                const st = getTaskStatus(tk);
+                el.textContent = st === 'overdue' ? t('timeUp') : `${t('timeLeft')}: ${formatCountdown(tk.deadline)}`;
+                if (st === 'overdue' && el.dataset.lastState !== 'overdue') {
+                    el.dataset.lastState = 'overdue';
+                    renderTasks();
+                }
+            });
+
+            tasks.forEach(async (tk) => {
+                if (tk.status !== 'completed' && Date.now() > new Date(tk.deadline).getTime()) {
+                    if (!tk.overdueNotified && !alertedTaskIds.has(tk.id)) {
+                        alertedTaskIds.add(tk.id);
+                        if (currentUser.empId === tk.assignedToId || currentUser.empId === tk.assignedById) {
+                            playChimeAndVibrate('alert');
+                            showToast(`${t('overdueAlertTitle')} ${tk.assignedToName}`, 'error');
+                        }
+                        if (db && auth?.currentUser) {
+                            try {
+                                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tasks', tk.id), { overdueNotified: true });
+                                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'notifications'), {
+                                    taskId: tk.id,
+                                    targetIds: [tk.assignedToId, tk.assignedById],
+                                    title: t('overdueAlertTitle'),
+                                    body: `${t('overdueAlertBody')}: ${tk.assignedToName} (${tk.department}) - ${tk.comment}`,
+                                    readBy: [],
+                                    createdAt: new Date().toISOString()
+                                });
+                            } catch (e) { console.error(e); }
+                        }
+                    }
+                }
+            });
+        }, 1000);
+
+        // ---- Rendering ----
+        function renderAll() {
+            if (!currentUser) return;
+            renderTasks();
+            renderAnalytics();
+            renderEmployeesTable();
+            renderDepartmentsGrid();
+            renderNotifications();
+            lucide.createIcons();
+        }
+
+        function updatePendingBadges(visibleTasks) {
+            const pendingCount = visibleTasks.filter(tk => tk.status !== 'completed' && (currentUser.role === 'employee' ? tk.assignedToId === currentUser.empId : true)).length;
+            ['desktop-tasks-badge', 'mobile-tasks-badge'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.textContent = pendingCount;
+                el.classList.toggle('hidden', pendingCount === 0);
+            });
+        }
+
+        function renderTaskCardHtml(tk) {
+            const st = getTaskStatus(tk);
+            const prio = tk.priority || 'normal';
+            const prioBadge = prio === 'urgent'
+                ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-red-600 text-white">🔴 ${t('prio_urgent')}</span>`
+                : prio === 'important'
+                ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500 text-white">🟡 ${t('prio_important')}</span>`
+                : `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-taawon-dark dark:text-emerald-400">🟢 ${t('prio_normal')}</span>`;
+
+            const borderClass = prio === 'urgent' && st !== 'completed'
+                ? 'border-red-500 ring-1 ring-red-200 dark:ring-red-900/50'
+                : st === 'overdue' ? 'border-red-300 dark:border-red-800'
+                : st === 'completed' ? 'border-emerald-200 dark:border-emerald-900'
+                : 'border-slate-200 dark:border-slate-800';
+
+            const canComplete = st !== 'completed' && currentUser.empId === tk.assignedToId;
+            const canDelete = isManager(currentUser.role) || currentUser.empId === tk.assignedById;
+
+            return `
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border ${borderClass} shadow-sm p-4 flex flex-col gap-3 transition-all hover:shadow-md">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            ${prioBadge}
+                            <span class="text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-full">${tk.department}</span>
+                        </div>
+                        <h4 class="font-extrabold text-slate-900 dark:text-white mt-2 text-sm truncate">${tk.assignedToName} <span class="text-xs text-slate-400">#${tk.assignedToId}</span></h4>
+                        <p class="text-[11px] text-slate-400">${t('assignedBy')}: ${tk.assignedByName}</p>
+                    </div>
+                    ${canDelete ? `<button onclick="deleteTask('${tk.id}')" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg shrink-0"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+                </div>
+
+                <p class="text-sm text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-100 dark:border-slate-800">${tk.comment}</p>
+
+                ${st !== 'completed' ? `
+                    <div class="flex items-center justify-between text-xs font-extrabold px-3 py-2 rounded-xl ${st === 'overdue' ? 'bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400'}">
+                        <span class="flex items-center gap-1.5"><i data-lucide="timer" class="w-4 h-4"></i><span data-countdown-id="${tk.id}" data-last-state="${st}">${st === 'overdue' ? t('timeUp') : t('timeLeft') + ': ' + formatCountdown(tk.deadline)}</span></span>
+                        <span class="opacity-75 text-[10px]">${new Date(tk.deadline).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</span>
+                    </div>
+                ` : ''}
+
+                ${(tk.refPhoto || tk.proofPhoto) ? `
+                    <div class="grid grid-cols-2 gap-2">
+                        ${tk.refPhoto ? `<div class="cursor-pointer" onclick="openLightbox('${tk.refPhoto}')"><p class="text-[10px] font-bold text-slate-500 mb-1">${t('refPhoto')}</p><img src="${tk.refPhoto}" class="w-full h-24 object-cover rounded-xl border border-slate-200 dark:border-slate-700"></div>` : ''}
+                        ${tk.proofPhoto ? `<div class="cursor-pointer" onclick="openLightbox('${tk.proofPhoto}')"><p class="text-[10px] font-bold text-taawon mb-1">${t('proofPhoto')}</p><img src="${tk.proofPhoto}" class="w-full h-24 object-cover rounded-xl border border-emerald-200 dark:border-emerald-800"></div>` : ''}
+                    </div>` : ''}
+
+                ${tk.completionComment ? `<p class="text-xs text-taawon-dark dark:text-emerald-300 bg-taawon-light dark:bg-emerald-950/50 p-2.5 rounded-xl font-semibold">${tk.completionComment}</p>` : ''}
+
+                ${canComplete ? `
+                    <button onclick="openCompleteModal('${tk.id}')" class="mt-auto w-full bg-taawon hover:bg-taawon-dark text-white py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98]">
+                        <i data-lucide="camera" class="w-4 h-4"></i>
+                        <span>${t('completeBtn')}</span>
+                    </button>` : ''}
+            </div>`;
+        }
+
+        function renderTasks() {
+            const visible = getVisibleTasks();
+            updatePendingBadges(visible);
+
+            const activeCount = visible.filter(tk => getTaskStatus(tk) === 'active').length;
+            const overdueCount = visible.filter(tk => getTaskStatus(tk) === 'overdue').length;
+            const completedCount = visible.filter(tk => getTaskStatus(tk) === 'completed').length;
+
+            document.getElementById('task-stat-total').textContent = visible.length;
+            document.getElementById('task-stat-active').textContent = activeCount;
+            document.getElementById('task-stat-overdue').textContent = overdueCount;
+            document.getElementById('task-stat-completed').textContent = completedCount;
+
+            const query = (document.getElementById('search-input')?.value || '').toLowerCase();
+            const deptFilter = document.getElementById('filter-dept')?.value || 'all';
+            const supFilter = document.getElementById('filter-supervisor')?.value || 'all';
+            const dateFilter = document.getElementById('filter-date')?.value || 'all';
+
+            const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+            const yesterdayStart = new Date(todayStart); yesterdayStart.setDate(yesterdayStart.getDate() - 1);
+            const weekStart = new Date(todayStart); weekStart.setDate(weekStart.getDate() - 7);
+
+            const filtered = visible.filter(tk => {
+                if (deptFilter !== 'all' && tk.department !== deptFilter) return false;
+                if (supFilter !== 'all' && tk.assignedById !== supFilter) return false;
+                if (dateFilter !== 'all') {
+                    const created = new Date(tk.createdAt);
+                    if (dateFilter === 'today' && created < todayStart) return false;
+                    if (dateFilter === 'yesterday' && (created < yesterdayStart || created >= todayStart)) return false;
+                    if (dateFilter === 'week' && created < weekStart) return false;
+                }
+                if (query) {
+                    const emp = employees.find(e => e.empId === tk.assignedToId);
+                    const haystack = `${tk.assignedToName} ${emp?.nameEn || ''} ${tk.assignedToId} ${tk.department} ${tk.comment}`.toLowerCase();
+                    if (!haystack.includes(query)) return false;
+                }
+                return true;
+            }).sort((a, b) => {
+                const pwA = PRIORITY_WEIGHT[a.priority || 'normal'];
+                const pwB = PRIORITY_WEIGHT[b.priority || 'normal'];
+                if (pwB !== pwA) return pwB - pwA;
+                return new Date(b.createdAt) - new Date(a.createdAt);
+            });
+
+            const container = document.getElementById('tasks-container');
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-3xl p-10 text-center border border-slate-200 dark:border-slate-800 text-slate-400 font-bold">${t('noTasks')}</div>`;
+                return;
+            }
+
+            if (viewMode === 'cards') {
+                container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">${filtered.map(renderTaskCardHtml).join('')}</div>`;
+            } else {
+                const colActive = filtered.filter(tk => getTaskStatus(tk) === 'active');
+                const colOverdue = filtered.filter(tk => getTaskStatus(tk) === 'overdue');
+                const colCompleted = filtered.filter(tk => getTaskStatus(tk) === 'completed');
+
+                const renderCol = (title, items, badgeCls) => `
+                    <div class="bg-slate-100/80 dark:bg-slate-900/60 rounded-3xl p-3 border border-slate-200/70 dark:border-slate-800 flex flex-col gap-3 min-h-[220px]">
+                        <div class="flex items-center justify-between px-2 pt-1">
+                            <h4 class="font-extrabold text-sm text-slate-800 dark:text-white">${title}</h4>
+                            <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ${badgeCls}">${items.length}</span>
+                        </div>
+                        <div class="space-y-3">${items.map(renderTaskCardHtml).join('')}</div>
+                    </div>`;
+
+                container.innerHTML = `
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+                        ${renderCol(t('colActive'), colActive, 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400')}
+                        ${renderCol(t('colOverdue'), colOverdue, 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400')}
+                        ${renderCol(t('colCompleted'), colCompleted, 'bg-emerald-100 text-taawon-dark dark:bg-emerald-950 dark:text-emerald-400')}
+                    </div>`;
+            }
+            lucide.createIcons();
+        }
+
+        // ---- Analytics with Chart.js ----
+        function renderAnalytics() {
+            if (!isManager(currentUser?.role)) return;
+            const total = tasks.length;
+            const completed = tasks.filter(tk => tk.status === 'completed').length;
+            const overdue = tasks.filter(tk => getTaskStatus(tk) === 'overdue').length;
+            const active = total - completed - overdue;
+
+            document.getElementById('an-total').textContent = total;
+            document.getElementById('an-completed').textContent = completed;
+            document.getElementById('an-active').textContent = active;
+            document.getElementById('an-overdue').textContent = overdue;
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const textColor = isDark ? '#cbd5e1' : '#334155';
+            const gridColor = isDark ? '#334155' : '#e2e8f0';
+
+            // 1. Department Performance Chart (Completed vs Overdue)
+            const deptLabels = departments.map(d => d.name);
+            const deptComp = departments.map(d => tasks.filter(tk => tk.department === d.name && tk.status === 'completed').length);
+            const deptOver = departments.map(d => tasks.filter(tk => tk.department === d.name && getTaskStatus(tk) === 'overdue').length);
+
+            if (deptChartInstance) deptChartInstance.destroy();
+            deptChartInstance = new Chart(document.getElementById('deptChart'), {
+                type: 'bar',
+                data: {
+                    labels: deptLabels,
+                    datasets: [
+                        { label: t('completedCountLabel'), data: deptComp, backgroundColor: '#009B4D', borderRadius: 6 },
+                        { label: t('overdueCountLabel'), data: deptOver, backgroundColor: '#DC2626', borderRadius: 6 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: textColor } } },
+                    scales: {
+                        x: { ticks: { color: textColor, font: { size: 10 } }, grid: { color: gridColor } },
+                        y: { ticks: { color: textColor, stepSize: 1 }, grid: { color: gridColor }, beginAtZero: true }
+                    }
+                }
+            });
+
+            // 2. Employee Completion Speed & Volume Chart
+            const empStats = {};
+            tasks.filter(tk => tk.status === 'completed').forEach(tk => {
+                if (!empStats[tk.assignedToId]) empStats[tk.assignedToId] = { name: tk.assignedToName, count: 0, totalMin: 0 };
+                const mins = Math.max(1, Math.round((new Date(tk.completedAt || Date.now()) - new Date(tk.createdAt)) / 60000));
+                empStats[tk.assignedToId].count++;
+                empStats[tk.assignedToId].totalMin += mins;
+            });
+            const empArr = Object.values(empStats).slice(0, 8);
+            const empLabels = empArr.map(e => e.name.split(' ')[0]);
+            const empAvgMin = empArr.map(e => Math.round(e.totalMin / e.count));
+            const empCounts = empArr.map(e => e.count);
+
+            if (empSpeedChartInstance) empSpeedChartInstance.destroy();
+            empSpeedChartInstance = new Chart(document.getElementById('empSpeedChart'), {
+                type: 'bar',
+                data: {
+                    labels: empLabels,
+                    datasets: [
+                        { label: t('avgMinutesLabel'), data: empAvgMin, backgroundColor: '#F59E0B', borderRadius: 6 },
+                        { label: t('completedCountLabel'), data: empCounts, backgroundColor: '#009B4D', borderRadius: 6 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: textColor } } },
+                    scales: {
+                        x: { ticks: { color: textColor }, grid: { color: gridColor } },
+                        y: { ticks: { color: textColor }, grid: { color: gridColor }, beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        // ---- Employees & Departments Tables ----
+        function renderEmployeesTable() {
+            const tbody = document.getElementById('employees-table-body');
+            if (!tbody) return;
+            tbody.innerHTML = employees.map(emp => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <td class="p-3.5 font-extrabold text-taawon">#${emp.empId}</td>
+                    <td class="p-3.5">
+                        <div class="font-bold text-slate-900 dark:text-white">${emp.name}</div>
+                        <div class="text-[11px] text-slate-400">${emp.nameEn || ''}</div>
+                    </td>
+                    <td class="p-3.5 text-xs text-slate-600 dark:text-slate-300">${emp.position || ''}</td>
+                    <td class="p-3.5"><span class="bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg text-xs font-bold">${roleLabel(emp.role)}</span></td>
+                    <td class="p-3.5 text-slate-600 dark:text-slate-300 text-xs font-semibold">${emp.department}</td>
+                    <td class="p-3.5 text-center">
+                        <div class="flex items-center justify-center gap-1">
+                            <button onclick="openEmployeeModal('${emp.empId}')" class="p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 rounded-lg"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                            <button onclick="deleteEmployee('${emp.empId}')" class="p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                    </td>
+                </tr>`).join('');
+            lucide.createIcons();
+        }
+
+        function renderDepartmentsGrid() {
+            const grid = document.getElementById('departments-grid');
+            if (!grid) return;
+            grid.innerHTML = departments.map(d => `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-taawon-light dark:bg-emerald-950 text-taawon flex items-center justify-center"><i data-lucide="building-2" class="w-5 h-5"></i></div>
+                        <span class="font-bold text-slate-800 dark:text-white text-sm">${d.name}</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button onclick="openDepartmentModal('${d.id}')" class="p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 rounded-lg"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                        <button onclick="deleteDepartment('${d.id}')" class="p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                </div>`).join('');
+            lucide.createIcons();
+        }
+
+        function renderNotifications() {
+            if (!currentUser) return;
+            const myNotifs = notifications.filter(n => (n.targetIds || []).includes(currentUser.empId));
+            const unread = myNotifs.filter(n => !(n.readBy || []).includes(currentUser.empId));
+            const badge = document.getElementById('notif-badge');
+            badge.textContent = unread.length;
+            badge.classList.toggle('hidden', unread.length === 0);
+
+            const list = document.getElementById('notifications-list');
+            if (myNotifs.length === 0) {
+                list.innerHTML = `<p class="text-center text-slate-400 text-sm py-8">${t('noNotifications')}</p>`;
+                return;
+            }
+            list.innerHTML = myNotifs.map(n => {
+                const isRead = (n.readBy || []).includes(currentUser.empId);
+                return `
+                <div class="p-3.5 rounded-2xl border ${isRead ? 'bg-slate-50 dark:bg-slate-800 border-slate-100 dark:border-slate-700' : 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900'}">
+                    <div class="flex items-start justify-between gap-2">
+                        <p class="font-extrabold text-xs text-red-700 dark:text-red-400">${n.title}</p>
+                        ${!isRead ? `<button onclick="markNotifRead('${n.id}')" class="text-[10px] font-bold bg-white dark:bg-slate-900 px-2 py-0.5 rounded-lg border border-red-200 dark:border-red-800 text-red-600">${t('markRead')}</button>` : ''}
+                    </div>
+                    <p class="text-xs text-slate-700 dark:text-slate-300 mt-1">${n.body}</p>
+                </div>`;
+            }).join('');
+        }
+
+        window.openNotifications = () => openModal('notifications-modal');
+        window.markNotifRead = async (id) => {
+            const n = notifications.find(x => x.id === id);
+            if (!n) return;
+            n.readBy = Array.from(new Set([...(n.readBy || []), currentUser.empId]));
+            if (db && auth?.currentUser) await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'notifications', id), { readBy: n.readBy });
+            renderNotifications();
+        };
+
+        // ---- Multi-Assign Task Creation ----
+        document.getElementById('create-task-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                if (selectedEmpIdsForTask.size === 0) {
+                    showToast(t('selectOneEmpError'), 'error');
+                    return;
+                }
+                const dept = document.getElementById('task-dept-select').value;
+                const priority = document.querySelector('input[name="task-priority"]:checked').value;
+                const comment = document.getElementById('task-comment-input').value.trim();
+                const deadline = new Date(document.getElementById('task-deadline-input').value).toISOString();
+                const photoInput = document.getElementById('task-ref-photo');
+                let refPhoto = '';
+                if (photoInput.files[0]) refPhoto = await compressImage(photoInput.files[0]);
+
+                for (const empId of selectedEmpIdsForTask) {
+                    const emp = employees.find(x => x.empId === empId);
+                    if (!emp) continue;
+                    const newTask = {
+                        assignedToId: emp.empId,
+                        assignedToName: emp.name,
+                        assignedById: currentUser.empId,
+                        assignedByName: currentUser.name,
+                        department: dept,
+                        priority,
+                        comment,
+                        deadline,
+                        refPhoto,
+                        proofPhoto: '',
+                        completionComment: '',
+                        status: 'active',
+                        overdueNotified: false,
+                        createdAt: new Date().toISOString()
+                    };
+                    if (db && auth?.currentUser) {
+                        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'tasks'), newTask);
+                    } else {
+                        tasks.unshift({ id: `local-${Date.now()}-${empId}`, ...newTask });
+                    }
+                }
+
+                playChimeAndVibrate('info');
+                closeModal('create-task-modal');
+                showToast(t('taskCreated'));
+                renderAll();
+            } catch (err) {
+                console.error('Task save error:', err);
+                playChimeAndVibrate('alert');
+                showToast('حدث خطأ أثناء حفظ المهمة، يرجى المحاولة مرة أخرى', 'error');
+            }
+        });
+
+            document.getElementById('selected-emp-count').textContent = `${selectedEmpIdsForTask.size} ${t('selectedCountSuffix')}`;
+            document.getElementById('task-emp-checkboxes').innerHTML = list.map(e => `
+                <label class="flex items-center justify-between gap-2 p-2 rounded-xl hover:bg-white dark:hover:bg-slate-800 cursor-pointer transition-colors">
+                    <div class="flex items-center gap-2.5">
+                        <input type="checkbox" ${selectedEmpIdsForTask.has(e.empId) ? 'checked' : ''} onchange="toggleTaskEmp('${e.empId}')" class="w-4 h-4 accent-[#009B4D] rounded">
+                        <div>
+                            <div class="text-xs font-bold text-slate-800 dark:text-white">${displayEmpName(e)}</div>
+                            <div class="text-[10px] text-slate-400">#${e.empId} • ${e.department}</div>
+                        </div>
+                    </div>
+                </label>`).join('');
+        };
+
+        window.toggleTaskEmp = (empId) => {
+            if (selectedEmpIdsForTask.has(empId)) selectedEmpIdsForTask.delete(empId);
+            else selectedEmpIdsForTask.add(empId);
+            document.getElementById('selected-emp-count').textContent = `${selectedEmpIdsForTask.size} ${t('selectedCountSuffix')}`;
+        };
+
+        window.selectEntireDepartment = () => {
+            const dept = document.getElementById('task-dept-select').value;
+            employees.filter(e => e.department === dept).forEach(e => selectedEmpIdsForTask.add(e.empId));
+            renderTaskEmployeeCheckboxes();
+        };
+
+        document.getElementById('create-task-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (selectedEmpIdsForTask.size === 0) {
+                showToast(t('selectOneEmpError'), 'error');
+                return;
+            }
+            const dept = document.getElementById('task-dept-select').value;
+            const priority = document.querySelector('input[name="task-priority"]:checked').value;
+            const comment = document.getElementById('task-comment-input').value.trim();
+            const deadline = new Date(document.getElementById('task-deadline-input').value).toISOString();
+            const photoInput = document.getElementById('task-ref-photo');
+            let refPhoto = '';
+            if (photoInput.files[0]) refPhoto = await compressImage(photoInput.files[0]);
+
+            for (const empId of selectedEmpIdsForTask) {
+                const emp = employees.find(x => x.empId === empId);
+                if (!emp) continue;
+                const newTask = {
+                    assignedToId: emp.empId,
+                    assignedToName: emp.name,
+                    assignedById: currentUser.empId,
+                    assignedByName: currentUser.name,
+                    department: dept,
+                    priority,
+                    comment,
+                    deadline,
+                    refPhoto,
+                    proofPhoto: '',
+                    completionComment: '',
+                    status: 'active',
+                    overdueNotified: false,
+                    createdAt: new Date().toISOString()
+                };
+                if (db && auth?.currentUser) {
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'tasks'), newTask);
+                } else {
+                    tasks.unshift({ id: `local-${Date.now()}-${empId}`, ...newTask });
+                }
+            }
+
+            playChimeAndVibrate('info');
+            closeModal('create-task-modal');
+            showToast(t('taskCreated'));
+            renderAll();
+        });
+
+        window.openCompleteModal = (taskId) => {
+            document.getElementById('complete-task-id').value = taskId;
+            document.getElementById('complete-photo-input').value = '';
+            document.getElementById('complete-photo-preview').classList.add('hidden');
+            document.getElementById('complete-comment-input').value = '';
+            openModal('complete-task-modal');
+        };
+
+        document.getElementById('complete-task-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const taskId = document.getElementById('complete-task-id').value;
+            const photoInput = document.getElementById('complete-photo-input');
+            if (!photoInput.files[0]) return;
+            const proofPhoto = await compressImage(photoInput.files[0]);
+            const completionComment = document.getElementById('complete-comment-input').value.trim();
+            const completedAt = new Date().toISOString();
+
+            if (db && auth?.currentUser) {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tasks', taskId), { proofPhoto, completionComment, status: 'completed', completedAt });
+            } else {
+                const tk = tasks.find(x => x.id === taskId);
+                if (tk) Object.assign(tk, { proofPhoto, completionComment, status: 'completed', completedAt });
+            }
+            playChimeAndVibrate('info');
+            closeModal('complete-task-modal');
+            showToast(t('taskCompleted'));
+            renderAll();
+        });
+
+        window.deleteTask = async (id) => {
+            if (db && auth?.currentUser) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tasks', id));
+        // ---- Employee CRUD (Strictly GM & Deputy Only) ----
+        window.openEmployeeModal = (empId = null) => {
+            if (!canManageUsersAndDepts(currentUser)) {
+                playChimeAndVibrate('alert');
+                showToast(NO_PERM_ERROR_MSG, 'error');
+                return;
+            }
+            const deptSel = document.getElementById('emp-dept-input');
+            deptSel.innerHTML = departments.map(d => `<option value="${d.name}">${d.name}</option>`).join('');
+            if (empId) {
+                const emp = employees.find(e => e.empId === empId);
+                document.getElementById('emp-doc-id').value = emp.empId;
+                document.getElementById('emp-id-input').value = emp.empId;
+                document.getElementById('emp-id-input').disabled = true;
+                document.getElementById('emp-name-input').value = emp.name;
+                document.getElementById('emp-name-en-input').value = emp.nameEn || '';
+                document.getElementById('emp-position-input').value = emp.position || '';
+                document.getElementById('emp-role-input').value = emp.role;
+                document.getElementById('emp-dept-input').value = emp.department;
+                document.getElementById('employee-modal-title').textContent = t('editEmployeeBtn');
+            } else {
+                document.getElementById('emp-doc-id').value = '';
+                document.getElementById('emp-id-input').value = '';
+                document.getElementById('emp-id-input').disabled = false;
+                document.getElementById('emp-name-input').value = '';
+                document.getElementById('emp-name-en-input').value = '';
+                document.getElementById('emp-position-input').value = '';
+                document.getElementById('emp-role-input').value = 'employee';
+                document.getElementById('employee-modal-title').textContent = t('addEmployeeBtn');
+            }
+            openModal('employee-modal');
+        };
+
+        document.getElementById('employee-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!canManageUsersAndDepts(currentUser)) {
+                playChimeAndVibrate('alert');
+                showToast(NO_PERM_ERROR_MSG, 'error');
+                return;
+            }
+            const isEdit = !!document.getElementById('emp-doc-id').value;
+            const empId = document.getElementById('emp-id-input').value.trim();
+            if (!isEdit && employees.some(x => x.empId === empId)) {
+                showToast(t('empIdExists'), 'error');
+                return;
+            }
+            const data = {
+                empId,
+                name: document.getElementById('emp-name-input').value.trim(),
+                nameEn: document.getElementById('emp-name-en-input').value.trim(),
+                position: document.getElementById('emp-position-input').value.trim(),
+                role: document.getElementById('emp-role-input').value,
+                department: document.getElementById('emp-dept-input').value
+            };
+            try {
+                if (db && auth?.currentUser) {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'employees', empId), data);
+                } else {
+                    const idx = employees.findIndex(x => x.empId === empId);
+                    if (idx >= 0) employees[idx] = data;
+                    else employees.push(data);
+                }
+                closeModal('employee-modal');
+                showToast(t('savedSuccess'));
+                renderAll();
+            } catch (err) {
+                console.error(err);
+                showToast('فشل حفظ بيانات الموظف', 'error');
+            }
+        });
+
+        window.deleteEmployee = async (empId) => {
+            if (!canManageUsersAndDepts(currentUser)) {
+                playChimeAndVibrate('alert');
+                showToast(NO_PERM_ERROR_MSG, 'error');
+                return;
+            }
+            try {
+                if (db && auth?.currentUser) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'employees', empId));
+                else employees = employees.filter(x => x.empId !== empId);
+                showToast(t('deletedSuccess'));
+                renderAll();
+            } catch (err) {
+                console.error(err);
+                showToast('فشل حذف الموظف', 'error');
+            }
+        };
+
+        // ---- Department CRUD (Strictly GM & Deputy Only) ----
+        window.openDepartmentModal = (id = null) => {
+            if (!canManageUsersAndDepts(currentUser)) {
+                playChimeAndVibrate('alert');
+                showToast(NO_PERM_ERROR_MSG, 'error');
+                return;
+            }
+            if (id) {
+                const d = departments.find(x => x.id === id);
+                document.getElementById('dept-doc-id').value = id;
+                document.getElementById('dept-name-input').value = d.name;
+                document.getElementById('dept-modal-title').textContent = t('editDeptBtn');
+            } else {
+                document.getElementById('dept-doc-id').value = '';
+                document.getElementById('dept-name-input').value = '';
+                document.getElementById('dept-modal-title').textContent = t('addDeptBtn');
+            }
+            openModal('department-modal');
+        };
+
+        document.getElementById('department-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!canManageUsersAndDepts(currentUser)) {
+                playChimeAndVibrate('alert');
+                showToast(NO_PERM_ERROR_MSG, 'error');
+                return;
+            }
+            const id = document.getElementById('dept-doc-id').value;
+            const name = document.getElementById('dept-name-input').value.trim();
+            try {
+                if (id) {
+                    if (db && auth?.currentUser) await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'departments', id), { name });
+                    else { const d = departments.find(x => x.id === id); if (d) d.name = name; }
+                } else {
+                    if (db && auth?.currentUser) await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'departments'), { name });
+                    else departments.push({ id: `dept-${Date.now()}`, name });
+                }
+                closeModal('department-modal');
+                showToast(t('savedSuccess'));
+                renderAll();
+            } catch (err) {
+                console.error(err);
+                showToast('فشل حفظ القسم', 'error');
+            }
+        });
+
+        window.deleteDepartment = async (id) => {
+            if (!canManageUsersAndDepts(currentUser)) {
+                playChimeAndVibrate('alert');
+                showToast(NO_PERM_ERROR_MSG, 'error');
+                return;
+            }
+            try {
+                if (db && auth?.currentUser) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'departments', id));
+                else departments = departments.filter(x => x.id !== id);
+                showToast(t('deletedSuccess'));
+                renderAll();
+            } catch (err) {
+                console.error(err);
+                showToast('فشل حذف القسم', 'error');
+            }
+        };
+            if (db && auth?.currentUser) {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'employees', empId), data);
+            } else {
+                const idx = employees.findIndex(x => x.empId === empId);
+                if (idx >= 0) employees[idx] = data;
+                else employees.push(data);
+            }
+            closeModal('employee-modal');
+            showToast(t('savedSuccess'));
+            renderAll();
+        });
+
+        window.deleteEmployee = async (empId) => {
+            if (db && auth?.currentUser) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'employees', empId));
+            else employees = employees.filter(x => x.empId !== empId);
+            showToast(t('deletedSuccess'));
+            renderAll();
+        };
+
+        // ---- Department CRUD ----
+        window.openDepartmentModal = (id = null) => {
+            if (id) {
+                const d = departments.find(x => x.id === id);
+                document.getElementById('dept-doc-id').value = id;
+                document.getElementById('dept-name-input').value = d.name;
+                document.getElementById('dept-modal-title').textContent = t('editDeptBtn');
+            } else {
+                document.getElementById('dept-doc-id').value = '';
+                document.getElementById('dept-name-input').value = '';
+                document.getElementById('dept-modal-title').textContent = t('addDeptBtn');
+            }
+            openModal('department-modal');
+        };
+
+        document.getElementById('department-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('dept-doc-id').value;
+            const name = document.getElementById('dept-name-input').value.trim();
+            if (id) {
+                if (db && auth?.currentUser) await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'departments', id), { name });
+                else { const d = departments.find(x => x.id === id); if (d) d.name = name; }
+            } else {
+                if (db && auth?.currentUser) await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'departments'), { name });
+                else departments.push({ id: `dept-${Date.now()}`, name });
+            }
+            closeModal('department-modal');
+            showToast(t('savedSuccess'));
+            renderAll();
+        });
+
+        window.deleteDepartment = async (id) => {
+            if (db && auth?.currentUser) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'departments', id));
+            else departments = departments.filter(x => x.id !== id);
+            showToast(t('deletedSuccess'));
+            renderAll();
+        };
+
+        // Boot
+        setLanguage('ar');
+        initFirebase();
+    </script>
+</body>
+</html>
