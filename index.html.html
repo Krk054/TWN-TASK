@@ -1718,6 +1718,32 @@
             }
         });
 
+        window.openCreateTaskModal = () => {
+            if (!isSupervisorOrAbove(currentUser?.role)) {
+                playChimeAndVibrate('alert');
+                showToast(NO_PERM_ERROR_MSG, 'error');
+                return;
+            }
+
+            const form = document.getElementById('create-task-form');
+            const deptSelect = document.getElementById('task-dept-select');
+            form.reset();
+            selectedEmpIdsForTask.clear();
+            deptSelect.replaceChildren(...departments.map(department => {
+                const option = document.createElement('option');
+                option.value = department.name;
+                option.textContent = department.name;
+                return option;
+            }));
+            deptSelect.value = departments.some(department => department.name === currentUser.department)
+                ? currentUser.department
+                : (departments[0]?.name || '');
+            document.getElementById('ref-photo-preview').classList.add('hidden');
+            document.getElementById('ref-photo-preview').removeAttribute('src');
+            renderTaskEmployeeCheckboxes();
+            openModal('create-task-modal');
+        };
+
         window.renderTaskEmployeeCheckboxes = () => {
             const dept = document.getElementById('task-dept-select').value;
             const search = document.getElementById('task-emp-search').value.trim().toLowerCase();
@@ -1752,6 +1778,14 @@
             const dept = document.getElementById('task-dept-select').value;
             employees.filter(e => e.department === dept).forEach(e => selectedEmpIdsForTask.add(e.empId));
             renderTaskEmployeeCheckboxes();
+        };
+
+        window.addDeadlineMinutes = (minutes) => {
+            const deadlineInput = document.getElementById('task-deadline-input');
+            const deadline = new Date(Date.now() + minutes * 60_000);
+            deadlineInput.value = new Date(deadline.getTime() - deadline.getTimezoneOffset() * 60_000)
+                .toISOString()
+                .slice(0, 16);
         };
 
         window.openCompleteModal = (taskId) => {
