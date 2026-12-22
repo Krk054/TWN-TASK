@@ -410,9 +410,21 @@
         <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-xl max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-100 dark:border-slate-800">
             <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between sticky top-0 bg-white dark:bg-slate-900 z-10">
                 <h3 class="font-extrabold text-lg text-slate-900 dark:text-white" data-i18n="newTaskBtn">إضافة مهمة جديدة</h3>
-                <button onclick="closeModal('create-task-modal')" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button type="button" aria-label="إغلاق" onclick="closeModal('create-task-modal')" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <form id="create-task-form" class="p-5 space-y-4">
+                <div>
+                    <label for="task-title" data-i18n="taskTitleLabel" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">عنوان المهمة</label>
+                    <input type="text" id="task-title" required maxlength="120" data-i18n-placeholder="taskTitlePlaceholder" placeholder="مثال: جرد قسم الأجبان ومراجعة الصلاحيات"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:border-taawon">
+                </div>
+
+                <div>
+                    <label for="task-desc" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5"><span data-i18n="taskDescriptionLabel">الوصف / التعليمات</span> <span data-i18n="optionalLabel" class="font-normal text-slate-400">(اختياري)</span></label>
+                    <textarea id="task-desc" rows="3" maxlength="1000" data-i18n-placeholder="taskDescriptionPlaceholder" placeholder="اكتب تفاصيل التنفيذ المطلوبة..."
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm outline-none focus:border-taawon"></textarea>
+                </div>
+
                 <!-- Select Department Quick Action -->
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
@@ -460,14 +472,6 @@
                             </div>
                         </label>
                     </div>
-                </div>
-
-                <!-- Single Creation Comment -->
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5" data-i18n="taskCommentLabel">تعليق / وصف المهمة</label>
-                    <textarea id="task-comment-input" required rows="2"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:border-taawon outline-none text-sm"
-                        data-i18n-placeholder="taskCommentPlaceholder" placeholder="اكتب تفاصيل المهمة المطلوبة..."></textarea>
                 </div>
 
                 <!-- Deadline + Quick Buttons -->
@@ -640,7 +644,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // ---- EXACT 45 EMPLOYEES FROM ERBIL BRANCH EXCEL ----
         const INITIAL_EMPLOYEES = [
@@ -744,6 +748,13 @@
                 prio_urgent: "عاجل جداً",
                 taskCommentLabel: "تعليق / وصف المهمة",
                 taskCommentPlaceholder: "اكتب تفاصيل المهمة المطلوبة...",
+                taskTitleLabel: "عنوان المهمة",
+                taskTitlePlaceholder: "مثال: جرد قسم الأجبان ومراجعة الصلاحيات",
+                taskDescriptionLabel: "الوصف / التعليمات",
+                taskDescriptionPlaceholder: "اكتب تفاصيل التنفيذ المطلوبة...",
+                optionalLabel: "(اختياري)",
+                invalidTaskInput: "يرجى إدخال عنوان وموعد نهائي صحيحين",
+                assignLimit: "يمكن إسناد المهمة إلى 250 موظفاً كحد أقصى في المرة الواحدة",
                 deadlineLabel: "وقت الانتهاء المطلوب",
                 refPhotoLabel: "صورة توضيحية (اختيارية)",
                 sendTaskBtn: "إرسال المهمة",
@@ -852,6 +863,13 @@
                 prio_urgent: "زۆر بەپەلە",
                 taskCommentLabel: "تێبینی / وەسفی ئەرک",
                 taskCommentPlaceholder: "وردەکاری ئەرک بنووسە...",
+                taskTitleLabel: "ناونیشانی ئەرک",
+                taskTitlePlaceholder: "نموونە: ژماردنی بەشی پەنیر و پشکنینی بەرواری بەسەرچوون",
+                taskDescriptionLabel: "وەسف / ڕێنمایی",
+                taskDescriptionPlaceholder: "وردەکاری جێبەجێکردنی ئەرک بنووسە...",
+                optionalLabel: "(ئارەزوومەندانە)",
+                invalidTaskInput: "تکایە ناونیشان و کاتی کۆتایی دروست بنووسە",
+                assignLimit: "لە هەر جارێکدا دەتوانرێت ئەرک بۆ ٢٥٠ فەرمانبەر دابنرێت",
                 deadlineLabel: "کاتی تەواوکردن",
                 refPhotoLabel: "وێنەی ڕوونکردنەوە (ئارەزوومەندانە)",
                 sendTaskBtn: "ناردنی ئەرک",
@@ -960,6 +978,13 @@
                 prio_urgent: "Urgent",
                 taskCommentLabel: "Task Comment / Description",
                 taskCommentPlaceholder: "Enter task instructions...",
+                taskTitleLabel: "Task title",
+                taskTitlePlaceholder: "e.g. Check dairy stock and expiry dates",
+                taskDescriptionLabel: "Description / Instructions",
+                taskDescriptionPlaceholder: "Enter the required instructions...",
+                optionalLabel: "(optional)",
+                invalidTaskInput: "Enter a valid title and deadline",
+                assignLimit: "A task can be assigned to at most 250 employees at a time",
                 deadlineLabel: "Deadline Date & Time",
                 refPhotoLabel: "Reference Photo (Optional)",
                 sendTaskBtn: "Assign Task",
@@ -1112,6 +1137,9 @@
         const isSupervisorOrAbove = (role) => isManager(role) || role === 'supervisor';
         const canAssignTasks = (user) => Boolean(user && isSupervisorOrAbove(user.role));
         const normalizeEmpId = (empId) => String(empId ?? '').trim();
+        const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[char]);
         const isTaskAssignedTo = (task, user) => user && normalizeEmpId(task?.assignedToId) === normalizeEmpId(user.empId);
         const isNotificationTarget = (notification, user) => Boolean(user && (notification?.targetIds || []).some(id => normalizeEmpId(id) === normalizeEmpId(user.empId)));
         const isNotificationReadBy = (notification, user) => Boolean(user && (notification?.readBy || []).some(id => normalizeEmpId(id) === normalizeEmpId(user.empId)));
@@ -1194,7 +1222,12 @@
             };
             const el = document.createElement('div');
             el.className = `toast-enter pointer-events-auto ${colors[type] || colors.success} px-4 py-3 rounded-2xl shadow-xl text-sm font-bold flex items-center gap-2`;
-            el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-triangle' : 'bell'}" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
+            const icon = document.createElement('i');
+            icon.dataset.lucide = type === 'error' ? 'alert-triangle' : 'bell';
+            icon.className = 'w-4 h-4 shrink-0';
+            const text = document.createElement('span');
+            text.textContent = String(msg ?? '');
+            el.append(icon, text);
             container.appendChild(el);
             lucide.createIcons();
             setTimeout(() => el.remove(), 4000);
@@ -1291,7 +1324,7 @@
                             if (!knownTaskIds.has(tk.id)) {
                                 if (isTaskAssignedTo(tk, currentUser)) {
                                     playChimeAndVibrate('info');
-                                    showToast(`${t('newTaskAlertTitle')} ${tk.comment}`, 'info');
+                                    showToast(`${t('newTaskAlertTitle')} ${tk.title || tk.comment}`, 'info');
                                 }
                             }
                         });
@@ -1476,7 +1509,7 @@
                         taskId: tk.id,
                         targetIds: [tk.assignedToId],
                         title: t('taskReminderTitle'),
-                        body: `${t('taskReminderBody')}: ${tk.comment}`,
+                        body: `${t('taskReminderBody')}: ${tk.title || tk.comment}`,
                         readBy: [],
                         createdAt: new Date().toISOString()
                     };
@@ -1509,7 +1542,7 @@
                                     taskId: tk.id,
                                     targetIds: [tk.assignedToId, tk.assignedById],
                                     title: t('overdueAlertTitle'),
-                                    body: `${t('overdueAlertBody')}: ${tk.assignedToName} (${tk.department}) - ${tk.comment}`,
+                                    body: `${t('overdueAlertBody')}: ${tk.assignedToName} (${tk.department}) - ${tk.title || tk.comment}`,
                                     readBy: [],
                                     createdAt: new Date().toISOString()
                                 });
@@ -1573,7 +1606,10 @@
                     ${canDelete ? `<button onclick="deleteTask('${tk.id}')" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-lg shrink-0"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
                 </div>
 
-                <p class="text-sm text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-100 dark:border-slate-800">${tk.comment}</p>
+                <div class="bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+                    <h5 class="text-sm font-extrabold text-slate-900 dark:text-white">${escapeHtml(tk.title || tk.comment)}</h5>
+                    ${tk.title && tk.comment ? `<p class="text-sm text-slate-700 dark:text-slate-200 mt-1 whitespace-pre-wrap">${escapeHtml(tk.comment)}</p>` : ''}
+                </div>
 
                 ${st !== 'completed' ? `
                     <div class="flex items-center justify-between text-xs font-extrabold px-3 py-2 rounded-xl ${st === 'overdue' ? 'bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400'}">
@@ -1631,7 +1667,7 @@
                 }
                 if (query) {
                     const emp = employees.find(e => normalizeEmpId(e.empId) === normalizeEmpId(tk.assignedToId));
-                    const haystack = `${tk.assignedToName} ${emp?.nameEn || ''} ${tk.assignedToId} ${tk.department} ${tk.comment}`.toLowerCase();
+                    const haystack = `${tk.title || ''} ${tk.assignedToName} ${emp?.nameEn || ''} ${tk.assignedToId} ${tk.department} ${tk.comment}`.toLowerCase();
                     if (!haystack.includes(query)) return false;
                 }
                 return true;
@@ -1825,11 +1861,11 @@
                     <div class="flex items-start justify-between gap-2">
                         <div class="flex items-start gap-2 min-w-0">
                             ${!isRead ? `<input type="checkbox" ${selectedNotifIds.has(n.id) ? 'checked' : ''} onchange="toggleNotificationSelection('${n.id}', this.checked)" aria-label="${t('selectNotification')}" class="w-4 h-4 mt-0.5 accent-[#009B4D] shrink-0">` : ''}
-                            <p class="font-extrabold text-xs text-red-700 dark:text-red-400">${n.title}</p>
+                            <p class="font-extrabold text-xs text-red-700 dark:text-red-400">${escapeHtml(n.title)}</p>
                         </div>
                         ${!isRead ? `<button onclick="markNotifRead('${n.id}')" class="text-[10px] font-bold bg-white dark:bg-slate-900 px-2 py-0.5 rounded-lg border border-red-200 dark:border-red-800 text-red-600 shrink-0">${t('markRead')}</button>` : ''}
                     </div>
-                    <p class="text-xs text-slate-700 dark:text-slate-300 mt-1">${n.body}</p>
+                    <p class="text-xs text-slate-700 dark:text-slate-300 mt-1">${escapeHtml(n.body)}</p>
                 </div>`;
             }).join('');
         }
@@ -1904,6 +1940,7 @@
         // ---- Multi-Assign Task Creation ----
         document.getElementById('create-task-form').addEventListener('submit', async (e) => {
             e.preventDefault();
+            const submitButton = document.getElementById('btn-submit-task');
             try {
                 if (!canAssignTasks(currentUser)) {
                     playChimeAndVibrate('alert');
@@ -1914,16 +1951,38 @@
                     showToast(t('selectOneEmpError'), 'error');
                     return;
                 }
+                submitButton.disabled = true;
+                submitButton.setAttribute('aria-busy', 'true');
                 const priority = document.querySelector('input[name="task-priority"]:checked').value;
-                const comment = document.getElementById('task-comment-input').value.trim();
-                const deadline = new Date(document.getElementById('task-deadline-input').value).toISOString();
+                const title = document.getElementById('task-title').value.trim();
+                const comment = document.getElementById('task-desc').value.trim();
+                const deadlineDate = new Date(document.getElementById('task-deadline-input').value);
+                if (!title || Number.isNaN(deadlineDate.getTime())) {
+                    showToast(t('invalidTaskInput'), 'error');
+                    return;
+                }
+                const selectedEmployees = [...selectedEmpIdsForTask]
+                    .map(empId => employees.find(x => normalizeEmpId(x.empId) === normalizeEmpId(empId)))
+                    .filter(Boolean);
+                if (selectedEmployees.length === 0) {
+                    showToast(t('selectOneEmpError'), 'error');
+                    return;
+                }
+                const deadline = deadlineDate.toISOString();
                 const photoInput = document.getElementById('task-ref-photo');
                 let refPhoto = '';
                 if (photoInput.files[0]) refPhoto = await compressImage(photoInput.files[0]);
 
-                for (const empId of selectedEmpIdsForTask) {
-                    const emp = employees.find(x => normalizeEmpId(x.empId) === normalizeEmpId(empId));
-                    if (!emp) continue;
+                const useFirestore = Boolean(db && auth?.currentUser);
+                if (useFirestore && selectedEmployees.length * 2 > 500) {
+                    showToast(t('assignLimit'), 'error');
+                    return;
+                }
+                const batch = useFirestore ? writeBatch(db) : null;
+                const createdTasks = [];
+                const createdNotifications = [];
+
+                for (const emp of selectedEmployees) {
                     const newTask = {
                         assignedToId: normalizeEmpId(emp.empId),
                         assignedToName: emp.name,
@@ -1931,6 +1990,7 @@
                         assignedByName: currentUser.name,
                         department: emp.department,
                         priority,
+                        title,
                         comment,
                         deadline,
                         refPhoto,
@@ -1941,29 +2001,33 @@
                         overdueNotified: false,
                         createdAt: new Date().toISOString()
                     };
-                    let taskId = '';
-                    if (db && auth?.currentUser) {
-                        const taskRef = await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'tasks'), newTask);
-                        taskId = taskRef.id;
-                    } else {
-                        taskId = `local-${Date.now()}-${empId}`;
-                        tasks.unshift({ id: taskId, ...newTask });
-                    }
+                    const taskRef = useFirestore
+                        ? doc(collection(db, 'artifacts', appId, 'public', 'data', 'tasks'))
+                        : null;
+                    const taskId = taskRef?.id || `local-${Date.now()}-${normalizeEmpId(emp.empId)}`;
                     const notification = {
                         taskId,
                         targetIds: [normalizeEmpId(emp.empId)],
                         title: t('newTaskAlertTitle'),
-                        body: `${emp.name}: ${comment}`,
+                        body: `${emp.name}: ${title}${comment ? ` — ${comment}` : ''}`,
                         readBy: [],
                         createdAt: new Date().toISOString()
                     };
-                    if (db && auth?.currentUser) {
-                        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'notifications'), notification);
+                    if (useFirestore) {
+                        const notificationRef = doc(collection(db, 'artifacts', appId, 'public', 'data', 'notifications'));
+                        batch.set(taskRef, newTask);
+                        batch.set(notificationRef, notification);
+                        createdTasks.push({ id: taskId, ...newTask });
+                        createdNotifications.push({ id: notificationRef.id, ...notification });
                     } else {
-                        notifications.unshift({ id: `local-notif-${Date.now()}-${empId}`, ...notification });
+                        createdTasks.push({ id: taskId, ...newTask });
+                        createdNotifications.push({ id: `local-notif-${Date.now()}-${normalizeEmpId(emp.empId)}`, ...notification });
                     }
                 }
 
+                if (batch) await batch.commit();
+                tasks.unshift(...createdTasks);
+                notifications.unshift(...createdNotifications);
                 saveLocalState();
                 playChimeAndVibrate('info');
                 closeModal('create-task-modal');
@@ -1973,6 +2037,9 @@
                 console.error('Task save error:', err);
                 playChimeAndVibrate('alert');
                 showToast('حدث خطأ أثناء حفظ المهمة، يرجى المحاولة مرة أخرى', 'error');
+            } finally {
+                submitButton.disabled = false;
+                submitButton.removeAttribute('aria-busy');
             }
         });
 
@@ -2017,10 +2084,10 @@
             document.getElementById('task-emp-checkboxes').innerHTML = list.map(e => `
                 <label class="flex items-center justify-between gap-2 p-2 rounded-xl hover:bg-white dark:hover:bg-slate-800 cursor-pointer transition-colors">
                     <div class="flex items-center gap-2.5">
-                        <input type="checkbox" ${selectedEmpIdsForTask.has(e.empId) ? 'checked' : ''} onchange="toggleTaskEmp('${e.empId}')" class="w-4 h-4 accent-[#009B4D] rounded">
+                        <input type="checkbox" data-emp-id="${escapeHtml(e.empId)}" ${selectedEmpIdsForTask.has(e.empId) ? 'checked' : ''} onchange="toggleTaskEmp(this.dataset.empId)" class="w-4 h-4 accent-[#009B4D] rounded">
                         <div>
-                            <div class="text-xs font-bold text-slate-800 dark:text-white">${displayEmpName(e)}</div>
-                            <div class="text-[10px] text-slate-400">#${e.empId} • ${e.department}</div>
+                            <div class="text-xs font-bold text-slate-800 dark:text-white">${escapeHtml(displayEmpName(e))}</div>
+                            <div class="text-[10px] text-slate-400">#${escapeHtml(e.empId)} • ${escapeHtml(e.department)}</div>
                         </div>
                     </div>
                 </label>`).join('');
@@ -2087,7 +2154,7 @@
                     taskId,
                     targetIds: [task.assignedById],
                     title: t('completedAlertTitle'),
-                    body: `${task.assignedToName}: ${task.comment}`,
+                    body: `${task.assignedToName}: ${task.title || task.comment}`,
                     readBy: [],
                     createdAt: completedAt
                 };
@@ -2302,7 +2369,7 @@
                         updatedTasks.forEach(task => {
                             if (!knownTaskIds.has(task.id) && isTaskAssignedTo(task, currentUser)) {
                                 playChimeAndVibrate('info');
-                                showToast(`${t('newTaskAlertTitle')} ${task.comment}`, 'info');
+                                showToast(`${t('newTaskAlertTitle')} ${task.title || task.comment}`, 'info');
                             }
                             if (task.id) knownTaskIds.add(task.id);
                         });
