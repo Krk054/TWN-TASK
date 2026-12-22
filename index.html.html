@@ -555,6 +555,7 @@
                             <option value="employee" data-i18n="role_emp">موظف</option>
                             <option value="supervisor" data-i18n="role_sup">مشرف</option>
                             <option value="deputy" data-i18n="role_deputy">معاون مدير</option>
+                            <option value="manager" data-i18n="role_manager">مدير</option>
                             <option value="gm" data-i18n="role_gm">مدير عام</option>
                         </select>
                     </div>
@@ -703,6 +704,7 @@
                 closeBtn: "حسناً",
                 role_gm: "مدير عام",
                 role_deputy: "معاون مدير",
+                role_manager: "مدير",
                 role_sup: "مشرف",
                 role_emp: "موظف",
                 tabTasks: "المهام",
@@ -800,6 +802,7 @@
                 closeBtn: "باشە",
                 role_gm: "بەڕێوەبەری گشتی",
                 role_deputy: "جێگری بەڕێوەبەر",
+                role_manager: "بەڕێوەبەر",
                 role_sup: "سەرپەرشتیار",
                 role_emp: "فەرمانبەر",
                 tabTasks: "ئەرکەکان",
@@ -897,6 +900,7 @@
                 closeBtn: "Got it",
                 role_gm: "General Manager",
                 role_deputy: "Deputy Manager",
+                role_manager: "Manager",
                 role_sup: "Supervisor",
                 role_emp: "Employee",
                 tabTasks: "Tasks",
@@ -998,15 +1002,58 @@
         let deptChartInstance = null;
         let empSpeedChartInstance = null;
 
+        const LOCAL_STATE_KEY = 'al-taawon-erbil-state-v1';
+        const SESSION_USER_KEY = 'al-taawon-erbil-current-user';
+
+        function loadLocalState() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(LOCAL_STATE_KEY) || 'null');
+                if (!saved) return;
+                if (Array.isArray(saved.employees) && saved.employees.length) employees = saved.employees;
+                if (Array.isArray(saved.departments) && saved.departments.length) departments = saved.departments;
+                if (Array.isArray(saved.tasks)) tasks = saved.tasks;
+                if (Array.isArray(saved.notifications)) notifications = saved.notifications;
+            } catch (err) {
+                console.error('Failed to load local state:', err);
+            }
+        }
+
+        function saveLocalState() {
+            try {
+                localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify({ employees, departments, tasks, notifications }));
+            } catch (err) {
+                console.error('Failed to save local state:', err);
+            }
+        }
+
+        function saveSessionUser() {
+            if (!currentUser) {
+                sessionStorage.removeItem(SESSION_USER_KEY);
+                return;
+            }
+            sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify({ empId: currentUser.empId }));
+        }
+
+        function restoreSessionUser() {
+            try {
+                const saved = JSON.parse(sessionStorage.getItem(SESSION_USER_KEY) || 'null');
+                if (!saved?.empId) return;
+                const found = employees.find(emp => emp.empId === String(saved.empId));
+                if (found) applySignedInUser(found);
+            } catch (err) {
+                console.error('Failed to restore session:', err);
+            }
+        }
+
         // ---- Helpers ----
         const t = (key) => i18n[currentLang]?.[key] || i18n.ar[key] || key;
         const canManageUsersAndDepts = (user) => {
             if (!user) return false;
-            return ['gm', 'manager', 'deputy'].includes(user.role) || ['14869', '15340'].includes(String(user.empId));
+            return ['gm', 'manager', 'Branch Manager', 'deputy'].includes(user.role) || ['14869', '15340'].includes(String(user.empId));
         };
-        const isManager = (role) => role === 'gm' || role === 'manager' || role === 'deputy';
+        const isManager = (role) => ['gm', 'manager', 'Branch Manager', 'deputy'].includes(role);
         const isSupervisorOrAbove = (role) => isManager(role) || role === 'supervisor';
-        const roleLabel = (role) => t(`role_${role === 'supervisor' ? 'sup' : role === 'employee' ? 'emp' : role === 'manager' ? 'gm' : role}`);
+        const roleLabel = (role) => t(`role_${role === 'supervisor' ? 'sup' : role === 'employee' ? 'emp' : role === 'deputy' ? 'deputy' : role === 'manager' || role === 'Branch Manager' ? 'manager' : role === 'gm' ? 'gm' : role}`);
         const displayEmpName = (emp) => currentLang === 'en' ? (emp.nameEn || emp.name) : emp.name;
 
         const NO_PERM_ERROR_MSG = 'خطأ: هذه الصلاحية محصورة بالمدير العام ومعاون المدير فقط';
@@ -1154,6 +1201,7 @@
                     } else {
                         departments = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                     }
+                    saveLocalState();
                     populateFilterDropdowns();
                     if (currentUser) renderAll();
                 }, console.error);
@@ -1163,6 +1211,12 @@
                         INITIAL_EMPLOYEES.forEach(emp => setDoc(doc(empCol, emp.empId), emp));
                     } else {
                         employees = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    }
+                    saveLocalState();
+                    if (currentUser) {
+                        const freshUser = employees.find(emp => emp.empId === currentUser.empId);
+                        if (freshUser) currentUser = freshUser;
+                        saveSessionUser();
                     }
                     populateFilterDropdowns();
                     if (currentUser) renderAll();
@@ -1183,12 +1237,14 @@
                     updated.forEach(tk => knownTaskIds.add(tk.id));
                     initialTasksLoaded = true;
                     tasks = updated;
+                    saveLocalState();
                     if (currentUser) renderAll();
                 }, console.error);
 
                 onSnapshot(notifCol, (snap) => {
                     notifications = snap.docs.map(d => ({ id: d.id, ...d.data() }))
                         .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+                    saveLocalState();
                     if (currentUser) renderNotifications();
                 }, console.error);
             } catch (err) {
@@ -1197,18 +1253,7 @@
         }
 
         // ---- Login (Employee ID + [ID]$$ Password Rule) ----
-        document.getElementById('login-form').addEventListener('submit', (e) => {
-            e.preventDefault();
-            const empId = document.getElementById('login-emp-id').value.trim();
-            const password = document.getElementById('login-password').value;
-
-            const found = employees.find(emp => emp.empId === empId);
-            if (!found || password !== `${empId}$$`) {
-                playChimeAndVibrate('alert');
-                showToast(t('invalidLogin'), 'error');
-                return;
-            }
-
+        function applySignedInUser(found) {
             currentUser = found;
             document.getElementById('login-view').classList.add('hidden');
             document.getElementById('app-view').classList.remove('hidden');
@@ -1232,10 +1277,26 @@
             populateFilterDropdowns();
             setViewMode(viewMode);
             switchTab('tasks');
+            saveSessionUser();
+        }
+
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const empId = document.getElementById('login-emp-id').value.trim();
+            const password = document.getElementById('login-password').value;
+
+            const found = employees.find(emp => emp.empId === empId);
+            if (!found || password !== `${empId}$$`) {
+                playChimeAndVibrate('alert');
+                showToast(t('invalidLogin'), 'error');
+                return;
+            }
+            applySignedInUser(found);
         });
 
         window.logout = () => {
             currentUser = null;
+            saveSessionUser();
             document.getElementById('app-view').classList.add('hidden');
             document.getElementById('login-view').classList.remove('hidden');
             document.getElementById('login-emp-id').value = '';
@@ -1662,6 +1723,7 @@
             if (!n) return;
             n.readBy = Array.from(new Set([...(n.readBy || []), currentUser.empId]));
             if (db && auth?.currentUser) await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'notifications', id), { readBy: n.readBy });
+            saveLocalState();
             renderNotifications();
         };
 
@@ -1705,8 +1767,22 @@
                     } else {
                         tasks.unshift({ id: `local-${Date.now()}-${empId}`, ...newTask });
                     }
+                    const notification = {
+                        taskId: `task-for-${empId}`,
+                        targetIds: [empId],
+                        title: t('newTaskAlertTitle'),
+                        body: `${emp.name}: ${comment}`,
+                        readBy: [],
+                        createdAt: new Date().toISOString()
+                    };
+                    if (db && auth?.currentUser) {
+                        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'notifications'), notification);
+                    } else {
+                        notifications.unshift({ id: `local-notif-${Date.now()}-${empId}`, ...notification });
+                    }
                 }
 
+                saveLocalState();
                 playChimeAndVibrate('info');
                 closeModal('create-task-modal');
                 showToast(t('taskCreated'));
@@ -1811,6 +1887,7 @@
                 const tk = tasks.find(x => x.id === taskId);
                 if (tk) Object.assign(tk, { proofPhoto, completionComment, status: 'completed', completedAt });
             }
+            saveLocalState();
             playChimeAndVibrate('info');
             closeModal('complete-task-modal');
             showToast(t('taskCompleted'));
@@ -1820,6 +1897,7 @@
         window.deleteTask = async (id) => {
             if (db && auth?.currentUser) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tasks', id));
             else tasks = tasks.filter(task => task.id !== id);
+            saveLocalState();
             showToast(t('deletedSuccess'));
             renderAll();
         };
@@ -1841,7 +1919,7 @@
                 document.getElementById('emp-name-input').value = emp.name;
                 document.getElementById('emp-name-en-input').value = emp.nameEn || '';
                 document.getElementById('emp-position-input').value = emp.position || '';
-                document.getElementById('emp-role-input').value = emp.role;
+                document.getElementById('emp-role-input').value = emp.role === 'Branch Manager' ? 'manager' : emp.role;
                 document.getElementById('emp-dept-input').value = emp.department;
                 document.getElementById('employee-modal-title').textContent = t('editEmployeeBtn');
             } else {
@@ -1886,6 +1964,16 @@
                     if (idx >= 0) employees[idx] = data;
                     else employees.push(data);
                 }
+                if (currentUser?.empId === empId) {
+                    currentUser = data;
+                    document.getElementById('header-user-name').textContent = displayEmpName(currentUser);
+                    document.getElementById('header-user-role').textContent = roleLabel(currentUser.role);
+                    document.querySelectorAll('.manager-only').forEach(el => {
+                        el.classList.toggle('hidden', !isManager(currentUser.role));
+                    });
+                    saveSessionUser();
+                }
+                saveLocalState();
                 closeModal('employee-modal');
                 showToast(t('savedSuccess'));
                 renderAll();
@@ -1904,6 +1992,7 @@
             try {
                 if (db && auth?.currentUser) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'employees', empId));
                 else employees = employees.filter(x => x.empId !== empId);
+                saveLocalState();
                 showToast(t('deletedSuccess'));
                 renderAll();
             } catch (err) {
@@ -1949,6 +2038,7 @@
                     if (db && auth?.currentUser) await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'departments'), { name });
                     else departments.push({ id: `dept-${Date.now()}`, name });
                 }
+                saveLocalState();
                 closeModal('department-modal');
                 showToast(t('savedSuccess'));
                 renderAll();
@@ -1967,6 +2057,7 @@
             try {
                 if (db && auth?.currentUser) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'departments', id));
                 else departments = departments.filter(x => x.id !== id);
+                saveLocalState();
                 showToast(t('deletedSuccess'));
                 renderAll();
             } catch (err) {
@@ -1975,47 +2066,11 @@
             }
         };
 
-        // ---- Department CRUD ----
-        window.openDepartmentModal = (id = null) => {
-            if (id) {
-                const d = departments.find(x => x.id === id);
-                document.getElementById('dept-doc-id').value = id;
-                document.getElementById('dept-name-input').value = d.name;
-                document.getElementById('dept-modal-title').textContent = t('editDeptBtn');
-            } else {
-                document.getElementById('dept-doc-id').value = '';
-                document.getElementById('dept-name-input').value = '';
-                document.getElementById('dept-modal-title').textContent = t('addDeptBtn');
-            }
-            openModal('department-modal');
-        };
-
-        document.getElementById('department-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const id = document.getElementById('dept-doc-id').value;
-            const name = document.getElementById('dept-name-input').value.trim();
-            if (id) {
-                if (db && auth?.currentUser) await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'departments', id), { name });
-                else { const d = departments.find(x => x.id === id); if (d) d.name = name; }
-            } else {
-                if (db && auth?.currentUser) await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'departments'), { name });
-                else departments.push({ id: `dept-${Date.now()}`, name });
-            }
-            closeModal('department-modal');
-            showToast(t('savedSuccess'));
-            renderAll();
-        });
-
-        window.deleteDepartment = async (id) => {
-            if (db && auth?.currentUser) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'departments', id));
-            else departments = departments.filter(x => x.id !== id);
-            showToast(t('deletedSuccess'));
-            renderAll();
-        };
-
         // Boot
+        loadLocalState();
         setLanguage('ar');
         initFirebase();
+        restoreSessionUser();
     </script>
 </body>
 </html>
