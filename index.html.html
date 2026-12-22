@@ -1010,7 +1010,11 @@
         const displayEmpName = (emp) => currentLang === 'en' ? (emp.nameEn || emp.name) : emp.name;
 
         const NO_PERM_ERROR_MSG = 'خطأ: هذه الصلاحية محصورة بالمدير العام ومعاون المدير فقط';
+
+        window.toggleTheme = () => {
+            const html = document.documentElement;
             html.classList.toggle('dark');
+            localStorage.setItem('theme', html.classList.contains('dark') ? 'dark' : 'light');
             if (currentTab === 'analytics') renderAnalytics();
             lucide.createIcons();
         };
@@ -1714,6 +1718,17 @@
             }
         });
 
+        window.renderTaskEmployeeCheckboxes = () => {
+            const dept = document.getElementById('task-dept-select').value;
+            const search = document.getElementById('task-emp-search').value.trim().toLowerCase();
+            let list = employees.filter(e => !dept || e.department === dept);
+            if (search) {
+                list = list.filter(e =>
+                    e.empId.includes(search) ||
+                    e.name.toLowerCase().includes(search) ||
+                    (e.nameEn || '').toLowerCase().includes(search)
+                );
+            }
             document.getElementById('selected-emp-count').textContent = `${selectedEmpIdsForTask.size} ${t('selectedCountSuffix')}`;
             document.getElementById('task-emp-checkboxes').innerHTML = list.map(e => `
                 <label class="flex items-center justify-between gap-2 p-2 rounded-xl hover:bg-white dark:hover:bg-slate-800 cursor-pointer transition-colors">
@@ -1738,52 +1753,6 @@
             employees.filter(e => e.department === dept).forEach(e => selectedEmpIdsForTask.add(e.empId));
             renderTaskEmployeeCheckboxes();
         };
-
-        document.getElementById('create-task-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            if (selectedEmpIdsForTask.size === 0) {
-                showToast(t('selectOneEmpError'), 'error');
-                return;
-            }
-            const dept = document.getElementById('task-dept-select').value;
-            const priority = document.querySelector('input[name="task-priority"]:checked').value;
-            const comment = document.getElementById('task-comment-input').value.trim();
-            const deadline = new Date(document.getElementById('task-deadline-input').value).toISOString();
-            const photoInput = document.getElementById('task-ref-photo');
-            let refPhoto = '';
-            if (photoInput.files[0]) refPhoto = await compressImage(photoInput.files[0]);
-
-            for (const empId of selectedEmpIdsForTask) {
-                const emp = employees.find(x => x.empId === empId);
-                if (!emp) continue;
-                const newTask = {
-                    assignedToId: emp.empId,
-                    assignedToName: emp.name,
-                    assignedById: currentUser.empId,
-                    assignedByName: currentUser.name,
-                    department: dept,
-                    priority,
-                    comment,
-                    deadline,
-                    refPhoto,
-                    proofPhoto: '',
-                    completionComment: '',
-                    status: 'active',
-                    overdueNotified: false,
-                    createdAt: new Date().toISOString()
-                };
-                if (db && auth?.currentUser) {
-                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'tasks'), newTask);
-                } else {
-                    tasks.unshift({ id: `local-${Date.now()}-${empId}`, ...newTask });
-                }
-            }
-
-            playChimeAndVibrate('info');
-            closeModal('create-task-modal');
-            showToast(t('taskCreated'));
-            renderAll();
-        });
 
         window.openCompleteModal = (taskId) => {
             document.getElementById('complete-task-id').value = taskId;
@@ -1816,6 +1785,11 @@
 
         window.deleteTask = async (id) => {
             if (db && auth?.currentUser) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tasks', id));
+            else tasks = tasks.filter(task => task.id !== id);
+            showToast(t('deletedSuccess'));
+            renderAll();
+        };
+
         // ---- Employee CRUD (Strictly GM & Deputy Only) ----
         window.openEmployeeModal = (empId = null) => {
             if (!canManageUsersAndDepts(currentUser)) {
@@ -1965,24 +1939,6 @@
                 console.error(err);
                 showToast('فشل حذف القسم', 'error');
             }
-        };
-            if (db && auth?.currentUser) {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'employees', empId), data);
-            } else {
-                const idx = employees.findIndex(x => x.empId === empId);
-                if (idx >= 0) employees[idx] = data;
-                else employees.push(data);
-            }
-            closeModal('employee-modal');
-            showToast(t('savedSuccess'));
-            renderAll();
-        });
-
-        window.deleteEmployee = async (empId) => {
-            if (db && auth?.currentUser) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'employees', empId));
-            else employees = employees.filter(x => x.empId !== empId);
-            showToast(t('deletedSuccess'));
-            renderAll();
         };
 
         // ---- Department CRUD ----
